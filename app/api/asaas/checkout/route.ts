@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
   AsaasError,
   atualizarClienteAsaas,
@@ -11,6 +12,17 @@ import {
   buscarQrCodePix,
   cancelarAssinatura,
 } from '@/lib/asaas'
+
+// A tabela `assinaturas` só aceita escrita pela service role (RLS só libera SELECT
+// ao próprio usuário). Gravar com o client do usuário falhava em silêncio: a linha
+// nunca era criada, o webhook não achava a assinatura e o pagamento não liberava o acesso.
+function getSupabaseAdmin() {
+  return createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  )
+}
 
 const VALORES: Record<'intro' | 'pro' | 'premium', number> = {
   intro: 57.9,
@@ -65,20 +77,27 @@ export async function POST(req: NextRequest) {
       complemento: typeof endereco?.complemento === 'string' ? endereco.complemento.trim().slice(0, 40) : undefined,
     }
 
-    const { data: existente } = await supabase
+    const admin = getSupabaseAdmin()
+
+    const { data: existente } = await admin
       .from('assinaturas')
       .select('asaas_customer_id, asaas_subscription_id, plano, status')
       .eq('user_id', user.id)
-      .single()
+      .maybeSingle()
 
     let customerId = existente?.asaas_customer_id as string | undefined
 
-    // Troca de plano (ex: PRO → PREMIUM): cancela a assinatura recorrente
-    // anterior no Asaas antes de criar a nova, para não cobrar as duas.
+    if (existente?.status === 'active' && existente.plano === plano) {
+      return NextResponse.json({ error: 'Você já tem esta assinatura ativa.' }, { status: 400 })
+    }
+
+    // Cancela a assinatura anterior no Asaas antes de criar a nova, para não cobrar
+    // duas: troca de plano (ex: PRO → PREMIUM) ou nova tentativa de pagamento
+    // (ex: gerou o PIX, saiu da tela e gerou de novo sem pagar o primeiro).
     if (
       existente?.asaas_subscription_id &&
-      existente.plano !== plano &&
-      existente.status !== 'canceled'
+      existente.status !== 'canceled' &&
+      (existente.plano !== plano || existente.status !== 'active')
     ) {
       try {
         await cancelarAssinatura(existente.asaas_subscription_id)
@@ -127,14 +146,15 @@ export async function POST(req: NextRequest) {
         cancelUrl: `${appUrl}/assinar?cancelado=true`,
       })
 
-      await supabase.from('assinaturas').upsert({
+      await salvarAssinatura(admin, {
         user_id: user.id,
         plano,
         asaas_customer_id: customerId,
+        asaas_subscription_id: null,
         billing_type: 'CREDIT_CARD',
         status: 'pending',
         valor: value,
-      }, { onConflict: 'user_id' })
+      })
 
       return NextResponse.json({ link: checkout.link })
     }
@@ -147,7 +167,7 @@ export async function POST(req: NextRequest) {
       externalReference: user.id,
     })
 
-    await supabase.from('assinaturas').upsert({
+    await salvarAssinatura(admin, {
       user_id: user.id,
       plano,
       asaas_customer_id: customerId,
@@ -155,7 +175,7 @@ export async function POST(req: NextRequest) {
       billing_type: 'PIX',
       status: 'pending',
       valor: value,
-    }, { onConflict: 'user_id' })
+    })
 
     const pagamentos = await buscarPagamentosDaAssinatura(subscription.id)
     const primeiroPagamento = pagamentos[0]
@@ -178,5 +198,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: err.message }, { status: 400 })
     }
     return NextResponse.json({ error: 'Erro ao criar pagamento' }, { status: 500 })
+  }
+}
+
+async function salvarAssinatura(
+  admin: ReturnType<typeof getSupabaseAdmin>,
+  dados: Record<string, unknown>
+) {
+  const { error } = await admin.from('assinaturas').upsert(dados, { onConflict: 'user_id' })
+  if (error) {
+    // Sem esta linha o webhook não consegue liberar o acesso após o pagamento:
+    // melhor falhar agora (antes de mostrar o PIX) do que cobrar sem liberar.
+    throw new Error(`Falha ao gravar assinatura: ${error.message}`)
   }
 }

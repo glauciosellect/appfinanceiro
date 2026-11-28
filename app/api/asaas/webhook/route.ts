@@ -18,6 +18,9 @@ interface AsaasWebhookPayload {
     customer?: string
     subscription?: string
     status?: string
+    value?: number
+    billingType?: string
+    externalReference?: string | null
   }
 }
 
@@ -63,7 +66,31 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Último recurso: a assinatura não foi gravada no checkout (foi o que aconteceu até
+  // 2026-11: a gravação falhava em silêncio). O checkout manda o id do usuário como
+  // externalReference no Asaas, então dá para criar a linha aqui e liberar o acesso
+  // em vez de ignorar um pagamento recebido.
+  if (!assinaturaRow && UUID_RE.test(payment.externalReference ?? '') &&
+      (event === 'PAYMENT_CONFIRMED' || event === 'PAYMENT_RECEIVED')) {
+    const { data: criada, error } = await supabase
+      .from('assinaturas')
+      .upsert({
+        user_id: payment.externalReference,
+        plano: planoPorValor(payment.value),
+        asaas_customer_id: payment.customer ?? null,
+        asaas_subscription_id: payment.subscription,
+        billing_type: payment.billingType === 'CREDIT_CARD' ? 'CREDIT_CARD' : 'PIX',
+        status: 'pending',
+        valor: payment.value ?? 0,
+      }, { onConflict: 'user_id' })
+      .select('id, user_id')
+      .single()
+    if (error) console.error('Webhook Asaas: falha ao criar assinatura pelo externalReference:', error)
+    else assinaturaRow = criada
+  }
+
   if (!assinaturaRow) {
+    console.error('Webhook Asaas: assinatura não encontrada', { event, subscription: payment.subscription, customer: payment.customer })
     // Assinatura não encontrada localmente — nada a fazer, mas 200 evita
     // retentativas infinitas da Asaas.
     return NextResponse.json({ received: true })
@@ -113,4 +140,13 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ received: true })
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Plano pelo valor cobrado (mesmos valores de app/api/asaas/checkout/route.ts).
+function planoPorValor(valor: number | undefined): 'intro' | 'pro' | 'premium' {
+  if (valor !== undefined && valor >= 147) return 'premium'
+  if (valor !== undefined && valor >= 97) return 'pro'
+  return 'intro'
 }
