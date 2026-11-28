@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation'
 import { Loader2, Lock } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
-import { podeUsarIntro } from '@/lib/supabase/assinatura'
+import { podeUsarIntro, type Assinatura } from '@/lib/supabase/assinatura'
+import { AssinaturaProvider } from '@/components/subscription/aviso-pagamento'
 
 interface Props {
   children: React.ReactNode
@@ -18,6 +19,7 @@ interface Props {
 export function IntroGuard({ children, onUser }: Props) {
   const router = useRouter()
   const [status, setStatus] = useState<'loading' | 'ok' | 'blocked'>('loading')
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null)
 
   useEffect(() => {
     async function verificar() {
@@ -25,6 +27,7 @@ export function IntroGuard({ children, onUser }: Props) {
       if (!ctx) { router.replace('/login'); return }
       if (ctx.sistema !== 'intro') { router.replace('/dashboard'); return }
       onUser?.(ctx.user.email ?? '')
+      setAssinatura(ctx.assinatura)
       setStatus(podeUsarIntro(ctx.assinatura, ctx.user.created_at) ? 'ok' : 'blocked')
     }
     verificar()
@@ -47,8 +50,20 @@ export function IntroGuard({ children, onUser }: Props) {
           <Lock className="h-12 w-12 text-emerald-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">Acesso bloqueado</h2>
           <p className="text-slate-400 mb-6">
-            Seus 14 dias grátis terminaram ou o pagamento está pendente. Assine o SyncroMoney Intro para continuar.
+            {assinatura?.status === 'past_due'
+              ? 'Sua mensalidade está em atraso e o prazo de 3 dias terminou. Pague a fatura para liberar o acesso na hora.'
+              : 'Seus 14 dias grátis terminaram ou o pagamento está pendente. Assine o SyncroMoney Intro para continuar.'}
           </p>
+          {assinatura?.status === 'past_due' && assinatura.link_pagamento && (
+            <a
+              href={assinatura.link_pagamento}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3 rounded-xl transition-colors mb-3"
+            >
+              Pagar fatura em atraso
+            </a>
+          )}
           <Link
             href="/assinar"
             className="inline-block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition-colors"
@@ -60,5 +75,5 @@ export function IntroGuard({ children, onUser }: Props) {
     )
   }
 
-  return <>{children}</>
+  return <AssinaturaProvider assinatura={assinatura}>{children}</AssinaturaProvider>
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { buscarAssinatura } from '@/lib/asaas'
+import { buscarAssinatura, buscarPagamentosDaAssinatura } from '@/lib/asaas'
 
 // Usar service role para operações de webhook (sem RLS) — mesmo padrão do
 // antigo app/api/stripe/webhook/route.ts.
@@ -21,6 +21,8 @@ interface AsaasWebhookPayload {
     value?: number
     billingType?: string
     externalReference?: string | null
+    dueDate?: string
+    invoiceUrl?: string
   }
 }
 
@@ -99,29 +101,69 @@ export async function POST(req: NextRequest) {
   switch (event) {
     case 'PAYMENT_CONFIRMED':
     case 'PAYMENT_RECEIVED': {
+      // Próximo vencimento = cobrança em aberto mais próxima da assinatura (o nextDueDate
+      // do Asaas aponta para a cobrança SEGUINTE à já gerada, um mês à frente).
+      // Se ainda sobrar outra cobrança vencida, continua em atraso por ela.
       let proximoVencimento: string | null = null
+      let outraVencida: { dueDate?: string; invoiceUrl?: string } | null = null
       try {
-        const sub = await buscarAssinatura(payment.subscription)
-        proximoVencimento = sub.nextDueDate ?? null
+        const pagamentos = (await buscarPagamentosDaAssinatura(payment.subscription))
+          .filter((p) => p.id !== payment.id && p.dueDate)
+          .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
+        outraVencida = pagamentos.find((p) => p.status === 'OVERDUE') ?? null
+        proximoVencimento = pagamentos.find((p) => p.status === 'PENDING')?.dueDate ?? null
       } catch (err) {
-        console.error('Erro ao buscar nextDueDate da assinatura Asaas:', err)
+        console.error('Erro ao buscar cobranças da assinatura Asaas:', err)
+      }
+      if (!proximoVencimento) {
+        try {
+          proximoVencimento = (await buscarAssinatura(payment.subscription)).nextDueDate ?? null
+        } catch (err) {
+          console.error('Erro ao buscar nextDueDate da assinatura Asaas:', err)
+        }
       }
 
       await supabase
         .from('assinaturas')
-        .update({
-          status: 'active',
-          proximo_vencimento: proximoVencimento,
-          ultimo_pagamento_em: new Date().toISOString(),
-        })
+        .update(outraVencida
+          ? {
+              status: 'past_due',
+              vencido_desde: outraVencida.dueDate,
+              link_pagamento: outraVencida.invoiceUrl ?? null,
+              proximo_vencimento: proximoVencimento,
+              ultimo_pagamento_em: new Date().toISOString(),
+            }
+          : {
+              status: 'active',
+              vencido_desde: null,
+              link_pagamento: null,
+              proximo_vencimento: proximoVencimento,
+              ultimo_pagamento_em: new Date().toISOString(),
+            })
         .eq('id', assinaturaRow.id)
       break
     }
 
     case 'PAYMENT_OVERDUE': {
+      // Entra em atraso: o acesso segue por CARENCIA_DIAS a partir do vencimento
+      // (lib/supabase/assinatura.ts), com faixa de aviso e link da fatura.
+      // Se já estava em atraso por uma cobrança mais antiga, mantém a data dela.
+      const { data: atual } = await supabase
+        .from('assinaturas')
+        .select('status, vencido_desde')
+        .eq('id', assinaturaRow.id)
+        .single()
+      const manterAntiga = atual?.status === 'past_due' && atual.vencido_desde &&
+        (!payment.dueDate || atual.vencido_desde <= payment.dueDate)
       await supabase
         .from('assinaturas')
-        .update({ status: 'past_due' })
+        .update(manterAntiga
+          ? { status: 'past_due' }
+          : {
+              status: 'past_due',
+              vencido_desde: payment.dueDate ?? new Date().toISOString().slice(0, 10),
+              link_pagamento: payment.invoiceUrl ?? null,
+            })
         .eq('id', assinaturaRow.id)
       break
     }

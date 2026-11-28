@@ -7,6 +7,7 @@ import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { podeUsarPro, diasRestantesTrial, ehEmailVitalicio, type Assinatura } from '@/lib/supabase/assinatura'
 import { Loader2, Lock, LogOut } from 'lucide-react'
 import { Logo } from '@/components/logo'
+import { AssinaturaProvider } from '@/components/subscription/aviso-pagamento'
 
 interface Props {
   children: React.ReactNode
@@ -60,13 +61,23 @@ export function SubscriptionGuard({ children }: Props) {
           <h2 className="text-2xl font-bold text-white mb-2">Acesso bloqueado</h2>
           <p className="text-slate-400 mb-6">
             {assinatura?.status === 'past_due'
-              ? 'Seu pagamento ficou em atraso. Regularize para continuar.'
+              ? 'Sua mensalidade está em atraso e o prazo de 3 dias terminou. Pague a fatura para liberar o acesso na hora.'
               : assinatura?.status === 'pending'
               ? 'Aguardando confirmação do seu pagamento.'
               : diasTrial <= 0 && !assinatura
               ? 'Seus 14 dias grátis terminaram. Assine para continuar usando o SyncroMoney.'
               : 'Assine para continuar usando o SyncroMoney.'}
           </p>
+          {assinatura?.status === 'past_due' && assinatura.link_pagamento && (
+            <a
+              href={assinatura.link_pagamento}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3 rounded-xl transition-colors mb-3"
+            >
+              Pagar fatura em atraso
+            </a>
+          )}
           <button
             onClick={() => router.push('/assinar')}
             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition-colors mb-3"
@@ -89,5 +100,5 @@ export function SubscriptionGuard({ children }: Props) {
     )
   }
 
-  return <>{children}</>
+  return <AssinaturaProvider assinatura={assinatura}>{children}</AssinaturaProvider>
 }

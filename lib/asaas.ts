@@ -197,6 +197,8 @@ export async function criarAssinaturaPix(params: {
 export interface AsaasPayment {
   id: string
   status: string
+  dueDate?: string
+  invoiceUrl?: string
 }
 
 export async function buscarPagamentosDaAssinatura(subscriptionId: string): Promise<AsaasPayment[]> {
