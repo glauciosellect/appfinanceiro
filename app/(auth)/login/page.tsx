@@ -112,7 +112,12 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Senha</Label>
+                <Link href="/esqueci-senha" className="text-sm text-emerald-600 font-medium hover:underline">
+                  Esqueci a senha
+                </Link>
+              </div>
               <div className="relative">
                 <Input
                   id="password"
@@ -135,14 +140,14 @@ export default function LoginPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {loading ? 'Entrando...' : 'Entrar'}
             </Button>
 
             <p className="text-sm text-center text-gray-500">
               Não tem uma conta?{' '}
-              <Link href="/register" className="text-blue-600 font-medium hover:underline">
+              <Link href="/register" className="text-emerald-600 font-medium hover:underline">
                 Cadastre-se
               </Link>
             </p>
@@ -152,7 +157,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={handleInstall}
                 disabled={instalando}
-                className="flex items-center justify-center gap-2 w-full text-sm text-blue-600 font-medium hover:text-blue-700 transition-colors py-1 disabled:opacity-60"
+                className="flex items-center justify-center gap-2 w-full text-sm text-emerald-600 font-medium hover:text-emerald-700 transition-colors py-1 disabled:opacity-60"
               >
                 <Download className="h-4 w-4" />
                 {instalando ? 'Instalando...' : 'Instalar SyncroMoney'}
@@ -162,7 +167,7 @@ export default function LoginPage() {
             {!isInstalled && !deferredPrompt && (
               <Link
                 href="/instalar"
-                className="flex items-center justify-center gap-2 w-full text-sm text-blue-600 font-medium hover:text-blue-700 transition-colors py-1"
+                className="flex items-center justify-center gap-2 w-full text-sm text-emerald-600 font-medium hover:text-emerald-700 transition-colors py-1"
               >
                 <Download className="h-4 w-4" />
                 Instalar SyncroMoney

@@ -30,6 +30,8 @@ export async function proxy(request: NextRequest) {
     '/',
     '/login',
     '/register',
+    '/esqueci-senha',
+    '/redefinir-senha',
     '/instalar',
     '/assinar',
     '/privacidade',

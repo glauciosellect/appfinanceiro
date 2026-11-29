@@ -28,6 +28,8 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.verifyOtp({ type: type as 'email', token_hash })
 
     if (!error) {
+      // Link de recuperação de senha: a sessão já foi criada, falta escolher a nova senha.
+      if (type === 'recovery') return NextResponse.redirect(`${origin}/redefinir-senha`)
       return NextResponse.redirect(`${origin}/auth/bem-vindo`)
     }
   }

@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Loader2, Lock, LogOut } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { Loader2, Lock } from 'lucide-react'
+import { BloqueioRodape } from '@/components/subscription/bloqueio-rodape'
 import { Logo } from '@/components/logo'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { podeUsarIntro, type Assinatura } from '@/lib/supabase/assinatura'
@@ -21,6 +21,7 @@ export function IntroGuard({ children, onUser }: Props) {
   const router = useRouter()
   const [status, setStatus] = useState<'loading' | 'ok' | 'blocked'>('loading')
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null)
+  const [email, setEmail] = useState<string | null>(null)
 
   useEffect(() => {
     async function verificar() {
@@ -28,6 +29,7 @@ export function IntroGuard({ children, onUser }: Props) {
       if (!ctx) { router.replace('/login'); return }
       if (ctx.sistema !== 'intro') { router.replace('/dashboard'); return }
       onUser?.(ctx.user.email ?? '')
+      setEmail(ctx.user.email ?? null)
       setAssinatura(ctx.assinatura)
       setStatus(podeUsarIntro(ctx.assinatura, ctx.user.created_at) ? 'ok' : 'blocked')
     }
@@ -53,7 +55,11 @@ export function IntroGuard({ children, onUser }: Props) {
           <p className="text-slate-400 mb-6">
             {assinatura?.status === 'past_due'
               ? 'Sua mensalidade está em atraso e o prazo de 3 dias terminou. Pague a fatura para liberar o acesso na hora.'
-              : 'Seus 14 dias grátis terminaram ou o pagamento está pendente. Assine o SyncroMoney Intro para continuar.'}
+              : assinatura?.status === 'pending'
+              ? 'Aguardando a confirmação do seu pagamento. Se você já pagou, aguarde alguns minutos e atualize a página.'
+              : !assinatura
+              ? 'Seus 14 dias grátis terminaram. Assine o SyncroMoney Intro para continuar.'
+              : 'Sua assinatura não está ativa. Assine o SyncroMoney Intro para continuar.'}
           </p>
           {assinatura?.status === 'past_due' && assinatura.link_pagamento && (
             <a
@@ -71,17 +77,7 @@ export function IntroGuard({ children, onUser }: Props) {
           >
             Assinar o Intro — R$ 57,90/mês
           </Link>
-          <button
-            onClick={async () => {
-              const supabase = createClient()
-              await supabase.auth.signOut()
-              router.replace('/login')
-            }}
-            className="mt-3 w-full text-slate-500 hover:text-slate-300 text-sm transition-colors py-2 flex items-center justify-center gap-2"
-          >
-            <LogOut className="h-4 w-4" />
-            Sair e usar outra conta
-          </button>
+          <BloqueioRodape email={email} />
         </div>
       </div>
     )
