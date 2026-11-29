@@ -12,6 +12,8 @@ import {
   Package, Scale, Hash, Receipt, CalendarClock,
 } from 'lucide-react'
 import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, TabelaDetalhe, Esqueleto, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { DrePro } from '@/components/dashboard/dre'
+import { montarDrePro } from '@/lib/dashboard/dre'
 import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import {
   baixarCsvTabela, calcularPeriodo, dentro, diasDoIntervalo, fmtDataCurta, paraISO,
@@ -128,7 +130,7 @@ export default function DashboardPage() {
         categoria: p.contas_pagar?.categorias?.nome || 'Outros',
         descricao: p.contas_pagar?.descricao ?? 'Pagamento', pessoa: p.contas_pagar?.fornecedores?.nome ?? '',
       })),
-      ...dados.txs.filter(t => t.type === 'expense').map(t => ({ data: t.date.slice(0, 10), valor: t.amount, categoria: 'Lançamentos avulsos', descricao: t.description || 'Despesa lançada', pessoa: '' })),
+      ...dados.txs.filter(t => t.type === 'expense').map(t => ({ data: t.date.slice(0, 10), valor: t.amount, categoria: t.category || 'Lançamentos avulsos', descricao: t.description || 'Despesa lançada', pessoa: '' })),
     ]
     const soma = (ev: Evento[], i: Intervalo) => ev.filter(e => dentro(e.data, i)).reduce((s, e) => s + e.valor, 0)
     const qtd = (ev: Evento[], i: Intervalo) => ev.filter(e => dentro(e.data, i)).length
@@ -160,7 +162,11 @@ export default function DashboardPage() {
       ...saidas.filter(e => dentro(e.data, per.atual)).map(e => ({ data: e.data, tipo: 'Saída', descricao: e.descricao ?? '', pessoa: e.pessoa ?? '', categoria: e.categoria ?? 'Outros', valor: e.valor })),
     ]
 
+    const saidasA = saidas.filter(e => dentro(e.data, per.atual)).map(e => ({ categoria: e.categoria ?? 'Outros', valor: e.valor }))
+    const saidasP = saidas.filter(e => dentro(e.data, per.anterior)).map(e => ({ categoria: e.categoria ?? 'Outros', valor: e.valor }))
+
     return {
+      saidasA, saidasP,
       linhas,
       recA, recP, pagA, pagP, nRecA, nRecP, nPagA, nPagP,
       resA: recA - pagA, resP: recP - pagP,
@@ -253,6 +259,15 @@ export default function DashboardPage() {
             valor={formatCurrency(calc?.ticketA ?? 0)} atual={calc?.ticketA} anterior={calc?.ticketP} anteriorTxt={formatCurrency(calc?.ticketP ?? 0)} serie={calc?.serieTicket}
             sub="recebido ÷ nº de recebimentos" dica="Fórmula: recebido ÷ número de recebimentos no período" />
         </div>
+      </Secao>
+
+      <Secao titulo="DRE gerencial">
+        {userId && (
+          <DrePro userId={userId} carregando={!ok} erro={null}
+            receitaA={calc?.recA ?? 0} receitaP={calc?.recP ?? 0} saidasA={calc?.saidasA ?? []} saidasP={calc?.saidasP ?? []}
+            montar={montarDrePro} moeda={formatCurrency}
+            rotuloAtual={rotuloIntervalo(per.atual)} rotuloAnterior={rotuloIntervalo(per.anterior)} nomeCsv={`dre-gerencial-${per.atual.ini}_${per.atual.fim}`} />
+        )}
       </Secao>
 
       <Secao titulo="Análise">

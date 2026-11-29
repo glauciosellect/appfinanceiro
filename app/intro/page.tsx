@@ -11,6 +11,7 @@ import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { diasRestantesTrial, assinaturaAtiva } from '@/lib/supabase/assinatura'
 import { carregarDashboard, executarRelatorio, type DashboardDados, type LinhaRelatorio } from '@/lib/intro/relatorios'
 import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, TabelaDetalhe, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { DreIntro } from '@/components/dashboard/dre-intro'
 import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import { baixarCsvTabela, calcularPeriodo, diasDoIntervalo, fmtDataCurta, rotuloIntervalo, somarPorDia } from '@/lib/dashboard/periodo'
 
@@ -175,6 +176,11 @@ export default function IntroDashboardPage() {
             valor={formatCurrency(calc ? calc.entA - calc.saiA : 0)} atual={calc ? calc.entA - calc.saiA : undefined} anterior={calc ? calc.entP - calc.saiP : undefined} anteriorTxt={formatCurrency(calc ? calc.entP - calc.saiP : 0)}
             serie={calc?.serieRes} sub="entradas − saídas" dica="Fórmula: entradas recebidas − saídas pagas no período" />
         </div>
+      </Secao>
+
+      <Secao titulo="DRE gerencial">
+        <DreIntro atual={per.atual} anterior={per.anterior} vendasA={calc?.vendasA ?? 0} vendasP={calc?.vendasP ?? 0} aguardando={!ok} moeda={formatCurrency}
+          rotuloAtual={rotuloIntervalo(per.atual)} rotuloAnterior={rotuloIntervalo(per.anterior)} />
       </Secao>
 
       <Secao titulo="Análise">
