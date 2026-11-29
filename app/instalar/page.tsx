@@ -9,13 +9,7 @@ export default function InstalarPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8 gap-3">
-          <div className="flex items-center gap-3">
-            <Logo size="lg" />
-            <span className="text-3xl font-bold tracking-tight">
-              <span className="text-gray-900">Syncro</span>
-              <span className="text-blue-600">Money</span>
-            </span>
-          </div>
+          <Logo size="lg" />
         </div>
 
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
