@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Loader2, Lock } from 'lucide-react'
+import { Loader2, Lock, LogOut } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/logo'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { podeUsarIntro, type Assinatura } from '@/lib/supabase/assinatura'
@@ -70,6 +71,17 @@ export function IntroGuard({ children, onUser }: Props) {
           >
             Assinar o Intro — R$ 57,90/mês
           </Link>
+          <button
+            onClick={async () => {
+              const supabase = createClient()
+              await supabase.auth.signOut()
+              router.replace('/login')
+            }}
+            className="mt-3 w-full text-slate-500 hover:text-slate-300 text-sm transition-colors py-2 flex items-center justify-center gap-2"
+          >
+            <LogOut className="h-4 w-4" />
+            Sair e usar outra conta
+          </button>
         </div>
       </div>
     )
