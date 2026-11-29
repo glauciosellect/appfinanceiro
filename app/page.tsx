@@ -12,11 +12,11 @@ function Navbar() {
     <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-0 h-24 relative">
         {/* Logo absoluta — sai do fluxo, não afeta a altura h-16 do header */}
-        <div className="absolute left-5 top-1/2 -translate-y-1/2 z-10">
+        <div className="absolute left-5 top-1/2 -translate-y-1/2 z-10 [&_img]:max-w-[150px] sm:[&_img]:max-w-none">
           <MarketingLogo />
         </div>
         {/* Espaço fixo no lugar da logo */}
-        <div className="w-56 shrink-0" />
+        <div className="w-36 shrink-0 sm:w-56" />
         <nav className="hidden items-center gap-7 md:flex">
           <Link href="#features" className="text-sm font-medium text-[#6B7280] hover:text-[#111827] transition-colors">Funcionalidades</Link>
           <Link href="#fiscal" className="text-sm font-medium text-[#6B7280] hover:text-[#111827] transition-colors flex items-center gap-1">
@@ -34,7 +34,7 @@ function Navbar() {
             <Link href="/login">Entrar</Link>
           </Button>
           <BotaoTesteGratis size="sm" className="bg-[#059669] hover:bg-[#047857] text-white shadow-sm px-4">
-            Teste grátis — 14 dias
+            Teste grátis<span className="hidden sm:inline"> — 14 dias</span>
           </BotaoTesteGratis>
         </div>
       </div>
