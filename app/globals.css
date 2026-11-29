@@ -254,3 +254,41 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* ═══════════════════════════════════════
+   NuClick Dashboard Master — tokens semânticos (docs/NUCLICK_DASHBOARD_MASTER.md §2.2)
+   Variação por produto: SyncroMoney usa VERDE como --primary/--secondary.
+   Os demais tokens (surface, text, border, status) seguem o MASTER.
+   ═══════════════════════════════════════ */
+:root {
+  --nc-background: #F4F7FB;
+  --nc-surface: #FFFFFF;
+  --nc-surface-elevated: #FFFFFF;
+  --nc-surface-muted: #EDF2F8;
+  --nc-text-primary: #172338;
+  --nc-text-secondary: #63718A;
+  --nc-border: #DCE4EF;
+  --nc-primary: #0A8F63;
+  --nc-secondary: #0F766E;
+  --nc-accent: #7857D6;
+  --nc-success: #16865B;
+  --nc-warning: #B7791F;
+  --nc-danger: #C43D55;
+  --nc-info: #2377C8;
+}
+.dark {
+  --nc-background: #08111F;
+  --nc-surface: #101C2D;
+  --nc-surface-elevated: #16243A;
+  --nc-surface-muted: #0D1929;
+  --nc-text-primary: #F2F6FC;
+  --nc-text-secondary: #A8B5C8;
+  --nc-border: #26364D;
+  --nc-primary: #34D399;
+  --nc-secondary: #2DD4BF;
+  --nc-accent: #A78BFA;
+  --nc-success: #35D39A;
+  --nc-warning: #F5BD55;
+  --nc-danger: #FF7185;
+  --nc-info: #65B7FF;
+}

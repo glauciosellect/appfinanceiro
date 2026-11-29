@@ -2,50 +2,122 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Boxes, Building2, Clock, Package, Settings, ShoppingCart, Wallet } from 'lucide-react'
+import { AlertTriangle, Boxes, Building2, Clock, Package, Settings, ShoppingCart, Wallet, Store, Receipt, Hash, Scale, CheckCircle, TrendingUp, CalendarClock } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { cn, formatCurrency } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { diasRestantesTrial, assinaturaAtiva } from '@/lib/supabase/assinatura'
-import { carregarDashboard, type DashboardDados } from '@/lib/intro/relatorios'
+import { carregarDashboard, executarRelatorio, type DashboardDados, type LinhaRelatorio } from '@/lib/intro/relatorios'
+import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
+import { baixarCsvTabela, calcularPeriodo, diasDoIntervalo, fmtDataCurta, rotuloIntervalo, somarPorDia } from '@/lib/dashboard/periodo'
 
-function Cartao({ titulo, valor, sub, cor, href }: { titulo: string; valor: string; sub?: string; cor?: string; href?: string }) {
-  const corpo = (
-    <Card className={href ? 'hover:shadow-md transition-shadow h-full' : 'h-full'}>
-      <CardContent className="py-4">
-        <p className="text-xs text-gray-500">{titulo}</p>
-        <p className={cn('text-xl font-bold mt-1 text-gray-900 dark:text-white', cor)}>{valor}</p>
-        {sub && <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>}
-      </CardContent>
-    </Card>
-  )
-  return href ? <Link href={href}>{corpo}</Link> : corpo
+// Dashboard Padrão NuClick aplicado ao SyncroMoney Intro.
+// Usa só funções que já existem no banco (intro_dashboard e intro_relatorio).
+
+
+interface Bruto {
+  vendasA: LinhaRelatorio[]; vendasP: LinhaRelatorio[]
+  movA: LinhaRelatorio[]; movP: LinhaRelatorio[]
+  formas: LinhaRelatorio[]; produtos: LinhaRelatorio[]
 }
 
 export default function IntroDashboardPage() {
-  const [d, setD] = useState<DashboardDados | null>(null)
-  const [erro, setErro] = useState('')
+  const [agora, setAgora] = useState<DashboardDados | null>(null)
+  const [bruto, setBruto] = useState<Bruto | null>(null)
+  const [erro, setErro] = useState<{ tipo: 'erro' | 'negado'; msg?: string } | null>(null)
   const [diasTrial, setDiasTrial] = useState<number | null>(null)
+  const [periodo, setPeriodo] = usePeriodoUrl()
+  const [carregando, setCarregando] = useState(true)
+  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
+
+  const per = useMemo(() => calcularPeriodo(periodo), [periodo])
+
+  const carregar = useCallback(async () => {
+    setCarregando(true)
+    setErro(null)
+    const { atual, anterior } = per
+    const [d, vA, vP, mA, mP, fm, pr] = await Promise.all([
+      carregarDashboard(),
+      executarRelatorio('vendas_periodo', atual.ini, atual.fim),
+      executarRelatorio('vendas_periodo', anterior.ini, anterior.fim),
+      executarRelatorio('movimentacao_financeira', atual.ini, atual.fim),
+      executarRelatorio('movimentacao_financeira', anterior.ini, anterior.fim),
+      executarRelatorio('vendas_forma', atual.ini, atual.fim),
+      executarRelatorio('vendas_produto', atual.ini, atual.fim),
+    ])
+    const e = d.erro || vA.erro || vP.erro || mA.erro || mP.erro || fm.erro || pr.erro
+    if (e) setErro(/jwt|permission denied|n[aã]o autenticado/i.test(e) ? { tipo: 'negado' } : { tipo: 'erro', msg: 'O servidor não respondeu como esperado. Tente novamente em instantes.' })
+    setAgora(d.dados)
+    setBruto({ vendasA: vA.linhas, vendasP: vP.linhas, movA: mA.linhas, movP: mP.linhas, formas: fm.linhas, produtos: pr.linhas })
+    setAtualizadoEm(new Date())
+    setCarregando(false)
+  }, [per])
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de dados ao mudar o período
+  useEffect(() => { carregar() }, [carregar])
 
   useEffect(() => {
-    carregarDashboard().then(({ dados, erro: e }) => { setD(dados); setErro(e ?? '') })
     carregarContextoSistema().then((ctx) => {
       if (ctx) setDiasTrial(assinaturaAtiva(ctx.assinatura) ? null : diasRestantesTrial(ctx.user.created_at))
     })
   }, [])
 
-  const totalConsignado = d?.consignado_a_acertar.reduce((s, c) => s + Number(c.valor), 0) ?? 0
-  const maxDia = Math.max(1, ...(d?.vendas_7d.map((v) => Number(v.total)) ?? [1]))
-  const semDados = d && d.mes_qtd === 0 && d.hoje_qtd === 0
+  const calc = useMemo(() => {
+    if (!bruto) return null
+    const n = (v: unknown) => Number(v) || 0
+    const dias = diasDoIntervalo(per.atual)
+    const tot = (l: LinhaRelatorio[], k: string) => l.reduce((s, r) => s + n(r[k]), 0)
+    const vendasA = tot(bruto.vendasA, 'total'), vendasP = tot(bruto.vendasP, 'total')
+    const qtdA = bruto.vendasA.length, qtdP = bruto.vendasP.length
+    const entA = tot(bruto.movA, 'entrada'), entP = tot(bruto.movP, 'entrada')
+    const saiA = tot(bruto.movA, 'saida'), saiP = tot(bruto.movP, 'saida')
+    const serieVendas = somarPorDia(bruto.vendasA.map(r => ({ data: String(r.data), valor: n(r.total) })), dias)
+    const serieQtd = somarPorDia(bruto.vendasA.map(r => ({ data: String(r.data), valor: 1 })), dias)
+    const serieEnt = somarPorDia(bruto.movA.map(r => ({ data: String(r.data), valor: n(r.entrada) })), dias)
+    const serieSai = somarPorDia(bruto.movA.map(r => ({ data: String(r.data), valor: n(r.saida) })), dias)
+    const formas = bruto.formas.map((f, i) => ({ nome: String(f.forma), valor: n(f.total), cor: CORES_CATEGORIA[i % CORES_CATEGORIA.length] })).filter(f => f.valor > 0)
+    return {
+      dias, vendasA, vendasP, qtdA, qtdP, entA, entP, saiA, saiP,
+      ticketA: qtdA ? vendasA / qtdA : 0, ticketP: qtdP ? vendasP / qtdP : 0,
+      serieVendas, serieQtd, serieEnt, serieSai,
+      serieRes: serieEnt.map((x, i) => x - serieSai[i]),
+      serieTicket: serieVendas.map((x, i) => (serieQtd[i] ? x / serieQtd[i] : 0)),
+      formas,
+      produtos: bruto.produtos.slice(0, 5).map(p => ({ produto: String(p.produto), quantidade: n(p.quantidade), total: n(p.vendido) })),
+    }
+  }, [bruto, per])
+
+  const totalConsignado = agora?.consignado_a_acertar.reduce((s, c) => s + Number(c.valor), 0) ?? 0
+  const atencaoEstoque = agora ? agora.lotes_vencidos + agora.lotes_vencendo + agora.estoque_baixo : 0
+  const vencidos = agora ? Number(agora.a_pagar_vencido) + Number(agora.a_receber_vencido) : 0
+  const semDados = !!agora && !!calc && calc.qtdA === 0 && agora.hoje_qtd === 0 && agora.mes_qtd === 0
+  const ok = !carregando && !!calc && !!agora
+
+  function exportarResumo() {
+    if (!calc) return
+    baixarCsvTabela(`resumo-loja-${per.atual.ini}_${per.atual.fim}`,
+      ['Indicador', `Período atual (${per.atual.ini} a ${per.atual.fim})`, `Período anterior (${per.anterior.ini} a ${per.anterior.fim})`],
+      [
+        ['Vendas (R$)', calc.vendasA, calc.vendasP],
+        ['Nº de vendas', calc.qtdA, calc.qtdP],
+        ['Ticket médio (R$)', calc.ticketA, calc.ticketP],
+        ['Entradas recebidas (R$)', calc.entA, calc.entP],
+        ['Saídas pagas (R$)', calc.saiA, calc.saiP],
+        ['Resultado (R$)', calc.entA - calc.saiA, calc.entP - calc.saiP],
+      ])
+  }
+
+  const dadosGrafico = calc ? calc.dias.map((d, i) => ({ data: d, rotulo: fmtDataCurta(d), vendas: calc.serieVendas[i], entradas: calc.serieEnt[i], saidas: calc.serieSai[i] })) : []
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Resumo da sua loja hoje.</p>
-      </div>
+    <div className="space-y-8 max-w-7xl mx-auto">
+      <DashTitulo
+        subtitulo={`Resultados da loja · ${rotuloIntervalo(per.atual)} · comparado a ${rotuloIntervalo(per.anterior)}`}
+        periodo={periodo} onPeriodo={setPeriodo}
+        atualizadoEm={atualizadoEm} onAtualizar={carregar} atualizando={carregando} onExportar={exportarResumo} exportarDesabilitado={!calc || !!erro} />
 
       {diasTrial !== null && (
         <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-800 px-4 py-3">
@@ -57,92 +129,93 @@ export default function IntroDashboardPage() {
         </div>
       )}
 
-      {erro && <p className="text-sm text-red-600">{erro}</p>}
-      {!d && !erro && <p className="text-sm text-gray-500">Carregando...</p>}
+      {erro ? <EstadoPainel tipo={erro.tipo} mensagem={erro.msg} onTentar={carregar} /> : (<>
+      <Secao titulo="Agora">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <CardAgora icone={Store} titulo="Caixa" carregando={!ok} href="/intro/caixa"
+            tom={agora?.caixa_aberto ? 'verde' : 'ambar'} destaque={!!agora && !agora.caixa_aberto}
+            valor={agora?.caixa_aberto ? 'Aberto' : 'Fechado'}
+            sub={agora?.caixa_aberto ? 'vendendo agora — clique para ver' : 'abra o caixa para vender'} />
+          <CardAgora icone={ShoppingCart} titulo="Vendas hoje" tom="verde" carregando={!ok} href="/intro/pdv"
+            valor={formatCurrency(Number(agora?.hoje_total ?? 0))} sub={`${agora?.hoje_qtd ?? 0} venda(s) hoje`} />
+          <CardAgora icone={AlertTriangle} titulo="Contas vencidas" tom="ambar" carregando={!ok} destaque={vencidos > 0}
+            href={Number(agora?.a_pagar_vencido ?? 0) > 0 ? '/intro/contas-pagar' : '/intro/contas-receber'}
+            valor={formatCurrency(vencidos)}
+            sub={vencidos > 0 ? `${formatCurrency(Number(agora?.a_receber_vencido ?? 0))} a receber · ${formatCurrency(Number(agora?.a_pagar_vencido ?? 0))} a pagar` : 'nada vencido'} />
+          <CardAgora icone={Package} titulo="Atenção no estoque" tom="roxo" carregando={!ok} href="/intro/estoque" destaque={atencaoEstoque > 0}
+            valor={atencaoEstoque}
+            sub={atencaoEstoque > 0 ? `${agora?.lotes_vencidos ?? 0} vencido(s) · ${agora?.lotes_vencendo ?? 0} vencendo · ${agora?.estoque_baixo ?? 0} baixo` : 'tudo em ordem'} />
+        </div>
+      </Secao>
 
-      {d && (
-        <>
-          {!d.caixa_aberto && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-              <p className="text-sm text-amber-800">O caixa está fechado. Abra o caixa para começar a vender.</p>
-              <Link href="/intro/caixa" className="text-sm font-semibold text-amber-800 hover:underline whitespace-nowrap">Abrir caixa</Link>
-            </div>
-          )}
+      <Secao titulo="Resumo do período">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <CardResumo icone={TrendingUp} titulo="Vendas" tom="verde" carregando={!ok}
+            valor={formatCurrency(calc?.vendasA ?? 0)} atual={calc?.vendasA} anterior={calc?.vendasP} anteriorTxt={formatCurrency(calc?.vendasP ?? 0)} serie={calc?.serieVendas}
+            sub="vendas concluídas" dica="Soma das vendas concluídas no período (inclui fiado, que ainda não foi recebido)" />
+          <CardResumo icone={Hash} titulo="Nº de vendas" tom="azul" carregando={!ok}
+            valor={String(calc?.qtdA ?? 0)} atual={calc?.qtdA} anterior={calc?.qtdP} anteriorTxt={String(calc?.qtdP ?? 0)} serie={calc?.serieQtd} sub="vendas concluídas" dica="Quantidade de vendas concluídas no período" />
+          <CardResumo icone={CalendarClock} titulo="Ticket médio" tom="verde" carregando={!ok}
+            valor={formatCurrency(calc?.ticketA ?? 0)} atual={calc?.ticketA} anterior={calc?.ticketP} anteriorTxt={formatCurrency(calc?.ticketP ?? 0)} serie={calc?.serieTicket}
+            sub="vendas ÷ nº de vendas" dica="Fórmula: total vendido ÷ número de vendas" />
+          <CardResumo icone={CheckCircle} titulo="Entradas recebidas" tom="verde" carregando={!ok}
+            valor={formatCurrency(calc?.entA ?? 0)} atual={calc?.entA} anterior={calc?.entP} anteriorTxt={formatCurrency(calc?.entP ?? 0)} serie={calc?.serieEnt}
+            sub="venda fiado só entra quando recebida" dica="Vendas recebidas na hora + contas recebidas" />
+          <CardResumo icone={Receipt} titulo="Saídas pagas" tom="vermelho" inverso carregando={!ok}
+            valor={formatCurrency(calc?.saiA ?? 0)} atual={calc?.saiA} anterior={calc?.saiP} anteriorTxt={formatCurrency(calc?.saiP ?? 0)} serie={calc?.serieSai}
+            sub="contas pagas no período" dica="Contas a pagar baixadas no período (fornecedores, acertos e despesas). Aumento é desfavorável." />
+          <CardResumo icone={Scale} titulo="Resultado" tom={(calc ? calc.entA - calc.saiA : 0) >= 0 ? 'verde' : 'vermelho'} carregando={!ok}
+            valor={formatCurrency(calc ? calc.entA - calc.saiA : 0)} atual={calc ? calc.entA - calc.saiA : undefined} anterior={calc ? calc.entP - calc.saiP : undefined} anteriorTxt={formatCurrency(calc ? calc.entP - calc.saiP : 0)}
+            serie={calc?.serieRes} sub="entradas − saídas" dica="Fórmula: entradas recebidas − saídas pagas no período" />
+        </div>
+      </Secao>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Cartao titulo="Vendas hoje" valor={formatCurrency(Number(d.hoje_total))} sub={`${d.hoje_qtd} venda(s)`} href="/intro/pdv" />
-            <Cartao titulo="Últimos 7 dias" valor={formatCurrency(Number(d.semana_total))} />
-            <Cartao titulo="Vendas no mês" valor={formatCurrency(Number(d.mes_total))} sub={`${d.mes_qtd} venda(s)`} />
-            <Cartao titulo="Ticket médio do mês" valor={formatCurrency(d.mes_qtd > 0 ? Number(d.mes_total) / d.mes_qtd : 0)} />
+      <Secao titulo="Análise">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2">
+            <GraficoMovimento titulo="Movimento da loja" carregando={!ok}
+              subtitulo="Vendas, entradas e saídas por dia. Dia sem lançamento = sem movimentação, mostrado como R$ 0,00. Vendas incluem fiado; entradas só o que foi recebido."
+              series={[{ chave: 'vendas', nome: 'Vendas', cor: 'var(--nc-primary)' }, { chave: 'entradas', nome: 'Entradas', cor: 'var(--nc-info)' }, { chave: 'saidas', nome: 'Saídas', cor: 'var(--nc-danger)' }]}
+              dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-loja-${per.atual.ini}_${per.atual.fim}`} />
           </div>
+          <Rosca titulo="Vendas por forma de pagamento" subtitulo="Período selecionado" carregando={!ok}
+            itens={calc?.formas ?? []} formato={formatCurrency}
+            centroValor={String(calc?.qtdA ?? 0)} centroRotulo="vendas" vazio="Nenhuma venda no período" />
+        </div>
+      </Secao>
 
-          {semDados && (
-            <Card><CardContent className="py-4">
-              <p className="font-semibold text-gray-900 dark:text-white mb-3">Primeiros passos</p>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {[
-                  { href: '/intro/fornecedores', label: '1. Cadastre fornecedores', icon: Building2 },
-                  { href: '/intro/produtos', label: '2. Cadastre produtos', icon: Package },
-                  { href: '/intro/entrada/nova', label: '3. Registre uma entrada', icon: Boxes },
-                  { href: '/intro/caixa', label: '4. Abra o caixa e venda', icon: ShoppingCart },
-                ].map(({ href, label, icon: Icon }) => (
-                  <Link key={href} href={href} className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
-                    <Icon className="h-4 w-4 text-emerald-600 shrink-0" /><span>{label}</span>
-                  </Link>
-                ))}
-              </div>
-              <Link href="/intro/configuracoes" className="mt-3 inline-flex items-center gap-1.5 text-sm text-emerald-700 hover:underline"><Settings className="h-4 w-4" />Preencha os dados da sua loja</Link>
-            </CardContent></Card>
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Card><CardContent className="py-4">
-              <p className="font-semibold text-gray-900 dark:text-white mb-3">Vendas dos últimos 7 dias</p>
-              <div className="flex items-end gap-2 h-32">
-                {d.vendas_7d.map((v) => (
-                  <div key={v.data} className="flex-1 flex flex-col items-center justify-end h-full gap-1" title={`${new Date(v.data + 'T00:00:00').toLocaleDateString('pt-BR')}: ${formatCurrency(Number(v.total))}`}>
-                    <div className="w-full rounded-t bg-emerald-500" style={{ height: `${Math.max(2, (Number(v.total) / maxDia) * 100)}%` }} />
-                    <span className="text-[10px] text-gray-500">{new Date(v.data + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent></Card>
-
-            <Card><CardContent className="py-4">
-              <p className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2"><Wallet className="h-4 w-4 text-gray-400" />Entradas de hoje por forma de pagamento</p>
-              {d.por_forma_hoje.length === 0 ? (
-                <p className="text-sm text-gray-400">Nenhuma venda hoje ainda.</p>
-              ) : (
-                <div className="space-y-2">
-                  {d.por_forma_hoje.map((f) => (
-                    <div key={f.forma} className="flex justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">{f.forma}</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(Number(f.total))}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent></Card>
+      {semDados && (
+        <Card><CardContent className="py-4">
+          <p className="font-semibold text-gray-900 dark:text-white mb-3">Primeiros passos</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { href: '/intro/fornecedores', label: '1. Cadastre fornecedores', icon: Building2 },
+              { href: '/intro/produtos', label: '2. Cadastre produtos', icon: Package },
+              { href: '/intro/entrada/nova', label: '3. Registre uma entrada', icon: Boxes },
+              { href: '/intro/caixa', label: '4. Abra o caixa e venda', icon: ShoppingCart },
+            ].map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
+                <Icon className="h-4 w-4 text-emerald-600 shrink-0" /><span>{label}</span>
+              </Link>
+            ))}
           </div>
+          <Link href="/intro/configuracoes" className="mt-3 inline-flex items-center gap-1.5 text-sm text-emerald-700 hover:underline"><Settings className="h-4 w-4" />Preencha os dados da sua loja</Link>
+        </CardContent></Card>
+      )}
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Cartao titulo="A pagar vencido" valor={formatCurrency(Number(d.a_pagar_vencido))} cor={Number(d.a_pagar_vencido) > 0 ? 'text-red-600' : undefined} href="/intro/contas-pagar" />
-            <Cartao titulo="A pagar em 7 dias" valor={formatCurrency(Number(d.a_pagar_7d))} href="/intro/contas-pagar" />
-            <Cartao titulo="A receber vencido" valor={formatCurrency(Number(d.a_receber_vencido))} cor={Number(d.a_receber_vencido) > 0 ? 'text-red-600' : undefined} href="/intro/contas-receber" />
-            <Cartao titulo="A receber em 7 dias" valor={formatCurrency(Number(d.a_receber_7d))} href="/intro/contas-receber" />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {agora && calc && (
+        <Secao titulo="Pendências e ranking">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card><CardContent className="py-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="font-semibold text-gray-900 dark:text-white">Consignado a acertar</p>
-                <p className="font-bold text-blue-700">{formatCurrency(totalConsignado)}</p>
+                <p className="font-bold text-emerald-700">{formatCurrency(totalConsignado)}</p>
               </div>
-              {d.consignado_a_acertar.length === 0 ? (
+              {agora.consignado_a_acertar.length === 0 ? (
                 <p className="text-sm text-gray-400">Nada pendente com fornecedores.</p>
               ) : (
                 <div className="space-y-2">
-                  {d.consignado_a_acertar.map((c) => (
+                  {agora.consignado_a_acertar.map((c) => (
                     <div key={c.fornecedor_id} className="flex items-center justify-between text-sm">
                       <span className="text-gray-700 dark:text-gray-300">{c.nome}</span>
                       <span className="flex items-center gap-3">
@@ -156,42 +229,39 @@ export default function IntroDashboardPage() {
             </CardContent></Card>
 
             <Card><CardContent className="py-4 space-y-3">
-              <p className="font-semibold text-gray-900 dark:text-white">Atenção no estoque</p>
-              {d.lotes_vencidos === 0 && d.lotes_vencendo === 0 && d.estoque_baixo === 0 ? (
-                <p className="text-sm text-gray-400">Tudo em ordem: sem vencidos, vencendo ou estoque baixo.</p>
+              <p className="font-semibold text-gray-900 dark:text-white">A pagar e a receber (7 dias)</p>
+              <div className="space-y-2 text-sm">
+                <Link href="/intro/contas-pagar" className="flex justify-between hover:underline"><span className="text-gray-600 dark:text-gray-400">A pagar em 7 dias</span><span className="font-semibold">{formatCurrency(Number(agora.a_pagar_7d))}</span></Link>
+                <Link href="/intro/contas-receber" className="flex justify-between hover:underline"><span className="text-gray-600 dark:text-gray-400">A receber em 7 dias</span><span className="font-semibold">{formatCurrency(Number(agora.a_receber_7d))}</span></Link>
+              </div>
+              {atencaoEstoque > 0 && (
+                <div className="space-y-2 text-sm pt-2 border-t border-gray-100 dark:border-gray-700">
+                  {agora.lotes_vencidos > 0 && <Link href="/intro/estoque" className="flex items-center gap-2 text-red-700 hover:underline"><AlertTriangle className="h-4 w-4" />{agora.lotes_vencidos} lote(s) vencido(s)</Link>}
+                  {agora.lotes_vencendo > 0 && <Link href="/intro/estoque" className="flex items-center gap-2 text-amber-700 hover:underline"><AlertTriangle className="h-4 w-4" />{agora.lotes_vencendo} lote(s) vencem em até {agora.dias_alerta} dias</Link>}
+                  {agora.estoque_baixo > 0 && <Link href="/intro/estoque" className="flex items-center gap-2 text-yellow-700 hover:underline"><AlertTriangle className="h-4 w-4" />{agora.estoque_baixo} produto(s) com estoque baixo</Link>}
+                </div>
+              )}
+            </CardContent></Card>
+
+            <Card><CardContent className="py-4">
+              <p className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2"><Wallet className="h-4 w-4 text-gray-400" />Mais vendidos do período</p>
+              {calc.produtos.length === 0 ? (
+                <p className="text-sm text-gray-400">Ainda não há vendas neste período.</p>
               ) : (
-                <div className="space-y-2 text-sm">
-                  {d.lotes_vencidos > 0 && (
-                    <Link href="/intro/estoque" className="flex items-center gap-2 text-red-700 hover:underline"><AlertTriangle className="h-4 w-4" />{d.lotes_vencidos} lote(s) vencido(s)</Link>
-                  )}
-                  {d.lotes_vencendo > 0 && (
-                    <Link href="/intro/estoque" className="flex items-center gap-2 text-amber-700 hover:underline"><AlertTriangle className="h-4 w-4" />{d.lotes_vencendo} lote(s) vencem em até {d.dias_alerta} dias</Link>
-                  )}
-                  {d.estoque_baixo > 0 && (
-                    <Link href="/intro/estoque" className="flex items-center gap-2 text-yellow-700 hover:underline"><AlertTriangle className="h-4 w-4" />{d.estoque_baixo} produto(s) com estoque baixo</Link>
-                  )}
+                <div className="space-y-2">
+                  {calc.produtos.map((p, i) => (
+                    <div key={p.produto} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="text-gray-700 dark:text-gray-300 truncate">{i + 1}. {p.produto}</span>
+                      <span className="text-gray-500 shrink-0">{p.quantidade} un. · <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(p.total)}</span></span>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent></Card>
           </div>
-
-          <Card><CardContent className="py-4">
-            <p className="font-semibold text-gray-900 dark:text-white mb-3">Mais vendidos do mês</p>
-            {d.mais_vendidos.length === 0 ? (
-              <p className="text-sm text-gray-400">Ainda não há vendas neste mês.</p>
-            ) : (
-              <div className="space-y-2">
-                {d.mais_vendidos.map((p, i) => (
-                  <div key={p.produto} className="flex items-center justify-between text-sm">
-                    <span className="text-gray-700 dark:text-gray-300">{i + 1}. {p.produto}</span>
-                    <span className="text-gray-500">{Number(p.quantidade)} un. · <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(Number(p.total))}</span></span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent></Card>
-        </>
+        </Secao>
       )}
+      </>)}
     </div>
   )
 }
