@@ -22,6 +22,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [jaCadastrado, setJaCadastrado] = useState(false)
   const [planoEscolhido, setPlanoEscolhido] = useState<'intro' | 'pro' | 'premium' | null>(null)
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function RegisterPage() {
     const supabase = createClient()
     // Preferência de plano (só decide qual sistema abre durante o trial; o
     // acesso pago vem sempre da tabela `assinaturas`).
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: planoEscolhido ? { data: { plano_escolhido: planoEscolhido } } : undefined,
@@ -69,10 +70,50 @@ export default function RegisterPage() {
     if (error) {
       setError(`Erro ao criar conta: ${error.message}`)
       setLoading(false)
+    } else if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      // Supabase não devolve erro para e-mail já existente (evita enumeração de contas):
+      // responde com o usuário sem `identities`. Avisamos o usuário em vez de "conta criada".
+      setJaCadastrado(true)
+      setLoading(false)
     } else {
       setSuccess(true)
       setLoading(false)
     }
+  }
+
+  if (jaCadastrado) {
+    return (
+      <div className="w-full max-w-md">
+        <div className="flex flex-col items-center mb-8 gap-3">
+          <Logo size="lg" />
+        </div>
+        <Card className="shadow-xl border-0">
+          <CardContent className="pt-6 text-center space-y-4">
+            <div className="text-5xl">📧</div>
+            <h2 className="text-xl font-semibold text-gray-900">Este e-mail já possui cadastro</h2>
+            <p className="text-sm text-gray-600">
+              Já existe uma conta com <strong className="break-all">{email}</strong>. Entre com ela
+              ou, se não lembra a senha, crie uma nova.
+            </p>
+            <div className="space-y-2 pt-2">
+              <Button asChild className="w-full bg-emerald-600 hover:bg-emerald-700">
+                <Link href="/login">Entrar</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link href={`/esqueci-senha?email=${encodeURIComponent(email)}`}>Esqueci a senha</Link>
+              </Button>
+              <button
+                type="button"
+                onClick={() => setJaCadastrado(false)}
+                className="text-sm text-gray-500 hover:text-gray-700 pt-1"
+              >
+                Usar outro e-mail
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   if (success) {
@@ -85,13 +126,13 @@ export default function RegisterPage() {
           <CardContent className="pt-6 text-center space-y-4">
             <div className="text-5xl">✅</div>
             <h2 className="text-xl font-semibold text-gray-900">Conta criada com sucesso!</h2>
-            <div className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-4 text-left space-y-2">
-              <p className="text-blue-800 font-semibold text-sm">📧 Confirme seu e-mail para continuar</p>
-              <p className="text-blue-700 text-sm">
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-4 text-left space-y-2">
+              <p className="text-emerald-800 font-semibold text-sm">📧 Confirme seu e-mail para continuar</p>
+              <p className="text-emerald-700 text-sm">
                 Enviamos um link de confirmação para <strong>{email}</strong>.
                 Abra sua caixa de entrada e clique no link antes de fazer login.
               </p>
-              <p className="text-blue-600 text-xs">
+              <p className="text-emerald-600 text-xs">
                 Não encontrou? Verifique a pasta de <strong>Spam</strong> ou <strong>Lixo eletrônico</strong>.
               </p>
             </div>
@@ -128,7 +169,7 @@ export default function RegisterPage() {
                     onClick={() => escolherVersao(v.id)}
                     className={cn(
                       'rounded-lg border-2 px-2 py-2 text-center transition-colors',
-                      ativa ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                      ativa ? 'border-emerald-600 bg-emerald-50' : 'border-gray-200 hover:border-gray-300'
                     )}
                   >
                     <p className="text-sm font-bold text-gray-900">{v.nome}</p>
@@ -202,21 +243,21 @@ export default function RegisterPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {loading ? 'Criando conta...' : 'Criar conta'}
             </Button>
 
             <p className="text-xs text-center text-gray-400 leading-relaxed">
               Ao criar sua conta, você concorda com os{' '}
-              <Link href="/termos" className="text-blue-600 hover:underline">Termos de Uso</Link>
+              <Link href="/termos" className="text-emerald-600 hover:underline">Termos de Uso</Link>
               {' '}e a{' '}
-              <Link href="/privacidade" className="text-blue-600 hover:underline">Política de Privacidade</Link>.
+              <Link href="/privacidade" className="text-emerald-600 hover:underline">Política de Privacidade</Link>.
             </p>
 
             <p className="text-sm text-center text-gray-500">
               Já tem uma conta?{' '}
-              <Link href="/login" className="text-blue-600 font-medium hover:underline">
+              <Link href="/login" className="text-emerald-600 font-medium hover:underline">
                 Entrar
               </Link>
             </p>
