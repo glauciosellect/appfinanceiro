@@ -37,7 +37,7 @@ function Navbar() {
           <Button
             size="sm"
             asChild
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm px-4"
+            className="bg-[#059669] hover:bg-[#047857] text-white shadow-sm px-4"
           >
             <Link href="/register">Teste grátis — 14 dias</Link>
           </Button>
@@ -54,7 +54,7 @@ function Navbar() {
           <Link
             key={href}
             href={href}
-            className="shrink-0 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-medium text-[#6B7280] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors"
+            className="shrink-0 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-medium text-[#6B7280] hover:border-[#059669] hover:text-[#059669] transition-colors"
           >
             {label}
           </Link>

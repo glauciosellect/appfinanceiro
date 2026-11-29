@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { BotaoTesteGratis } from '@/components/marketing/escolha-versao'
+import { HeroSyncroMoney } from '@/components/marketing/hero-syncromoney'
 import { Button } from '@/components/ui/button'
 import {
   LayoutDashboard,
@@ -49,94 +50,6 @@ function waLink(message: string) {
 ──────────────────────────────────────────────────────────────── */
 function registerLink(plano: 'intro' | 'pro' | 'premium') {
   return `/register?plano=${plano}`
-}
-
-/* ─────────────────────────────────────────────────────────────
-   DASHBOARD MOCKUP — HTML estático, zero JS
-──────────────────────────────────────────────────────────────── */
-function DashboardMockup() {
-  return (
-    <div className="pointer-events-none select-none overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] shadow-2xl shadow-[#2563EB]/10 transition-transform duration-500 hover:scale-[1.02]">
-      {/* window chrome */}
-      <div className="flex items-center gap-1.5 border-b border-[#E5E7EB] bg-white px-4 py-3">
-        <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
-        <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
-        <span className="h-3 w-3 rounded-full bg-[#28C840]" />
-        <div className="ml-3 flex h-5 max-w-44 flex-1 items-center rounded-md bg-[#F3F4F6] px-3">
-          <span className="text-[10px] text-[#9CA3AF]">syncromoney.com.br/dashboard</span>
-        </div>
-      </div>
-
-      {/* dashboard content */}
-      <div className="p-4 space-y-3">
-        {/* KPI cards */}
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { label: 'A Receber', value: 'R$ 12.450', color: '#16A34A', bg: '#F0FDF4' },
-            { label: 'A Pagar', value: 'R$ 8.230', color: '#DC2626', bg: '#FEF2F2' },
-            { label: 'Saldo', value: 'R$ 4.220', color: '#2563EB', bg: '#EFF6FF' },
-          ].map((card) => (
-            <div key={card.label} className="rounded-xl border border-[#E5E7EB] bg-white p-2.5">
-              <p className="text-[9px] font-medium text-[#9CA3AF]">{card.label}</p>
-              <p className="mt-1 text-[11px] font-bold" style={{ color: card.color }}>{card.value}</p>
-              <div className="mt-1.5 h-1 w-full rounded-full" style={{ background: card.bg }}>
-                <div className="h-1 animate-grow-bar rounded-full" style={{ background: card.color, opacity: 0.5, ['--bar-w' as string]: '75%' }} />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* mini chart bars */}
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-          <p className="mb-2 text-[9px] font-semibold text-[#374151]">Fluxo de Caixa — últimos 6 meses</p>
-          <div className="flex items-end gap-1.5 h-14">
-            {[
-              { e: 70, s: 45 }, { e: 55, s: 60 }, { e: 80, s: 50 },
-              { e: 65, s: 55 }, { e: 90, s: 40 }, { e: 75, s: 48 },
-            ].map((bar, i) => (
-              <div key={i} className="flex flex-1 items-end gap-0.5">
-                <div className="flex-1 rounded-sm bg-[#86EFAC] animate-grow-up" style={{ height: `${bar.e}%`, animationDelay: `${i * 80}ms` }} />
-                <div className="flex-1 rounded-sm bg-[#FCA5A5] animate-grow-up" style={{ height: `${bar.s}%`, animationDelay: `${i * 80 + 40}ms` }} />
-              </div>
-            ))}
-          </div>
-          <div className="mt-1.5 flex gap-3">
-            <span className="flex items-center gap-1 text-[8px] text-[#6B7280]">
-              <span className="inline-block h-1.5 w-1.5 rounded-sm bg-[#16A34A]" />Entradas
-            </span>
-            <span className="flex items-center gap-1 text-[8px] text-[#6B7280]">
-              <span className="inline-block h-1.5 w-1.5 rounded-sm bg-[#DC2626]" />Saídas
-            </span>
-          </div>
-        </div>
-
-        {/* recent transactions */}
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-          <p className="mb-2 text-[9px] font-semibold text-[#374151]">Contas a Receber</p>
-          <div className="space-y-1.5">
-            {[
-              { name: 'Empresa ABC Ltda', val: 'R$ 3.200', status: 'Recebido', color: '#16A34A', bg: '#F0FDF4' },
-              { name: 'João Silva ME', val: 'R$ 1.800', status: 'Vence hoje', color: '#D97706', bg: '#FFFBEB' },
-              { name: 'Tech Solutions', val: 'R$ 5.400', status: 'Em aberto', color: '#2563EB', bg: '#EFF6FF' },
-            ].map((row) => (
-              <div key={row.name} className="flex items-center justify-between">
-                <p className="truncate text-[9px] font-medium text-[#111827] max-w-[40%]">{row.name}</p>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] font-bold" style={{ color: row.color }}>{row.val}</span>
-                  <span
-                    className="rounded-full px-1.5 py-0.5 text-[8px] font-semibold"
-                    style={{ color: row.color, background: row.bg }}
-                  >
-                    {row.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -572,96 +485,7 @@ export function LandingPageContent() {
       `}</style>
 
       {/* ── HERO ──────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-white py-10 sm:py-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage:
-              'linear-gradient(#111827 1px, transparent 1px), linear-gradient(to right, #111827 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-          }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-32 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-[#2563EB] opacity-[0.06] blur-3xl animate-pulse-soft"
-        />
-
-        <div className="relative mx-auto max-w-6xl px-5">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            {/* copy */}
-            <div className="text-left">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3.5 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
-                <span className="text-xs font-semibold text-[#2563EB]">
-                  500+ empresas já controlam suas finanças
-                </span>
-              </div>
-
-              <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-[#111827] sm:text-5xl lg:text-[3.25rem]">
-                O controle financeiro que{' '}
-                <span className="relative inline-block">
-                  <span className="relative z-10 animate-shine">sua empresa</span>
-                  <span
-                    aria-hidden
-                    className="absolute -bottom-0.5 left-0 right-0 h-2.5 rounded opacity-20"
-                    style={{ background: '#2563EB' }}
-                  />
-                </span>{' '}
-                precisa
-              </h1>
-
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-[#6B7280] sm:text-lg">
-                Contas a pagar e receber, cartões, orçamentos, clientes, fornecedores e fluxo de caixa
-                em um só lugar — simples, rápido e sem planilhas.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <BotaoTesteGratis
-                  size="lg"
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white gap-2 px-7 shadow-md shadow-[#2563EB]/25 w-full sm:w-auto transition-transform hover:scale-[1.03]"
-                >
-                  Começar 14 dias grátis
-                  <ArrowRight className="h-4 w-4" />
-                </BotaoTesteGratis>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  asChild
-                  className="border-[#E5E7EB] text-[#374151] w-full sm:w-auto"
-                >
-                  <Link href="/login">Já tenho conta</Link>
-                </Button>
-              </div>
-
-              <p className="mt-4 text-xs text-[#9CA3AF]">
-                14 dias grátis · Sem cartão de crédito · Cancele quando quiser
-              </p>
-
-              <a
-                href={waLink('Olá! Tenho uma dúvida sobre o SyncroMoney antes de começar.')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#16A34A] hover:underline"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-                Tire suas dúvidas no WhatsApp
-              </a>
-            </div>
-
-            {/* mockup */}
-            <div className="relative hidden md:block">
-              <div
-                aria-hidden
-                className="absolute -inset-4 -z-10 rounded-3xl bg-gradient-to-br from-[#EFF6FF] via-[#F9FAFB] to-[#F0FDF4]"
-              />
-              <div className="translate-y-6 animate-float">
-                <DashboardMockup />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroSyncroMoney />
 
       {/* ── MÉTRICAS ──────────────────────────────────────────────────── */}
       <section className="bg-[#F9FAFB] py-16">
