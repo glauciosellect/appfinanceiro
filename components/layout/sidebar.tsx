@@ -25,11 +25,14 @@ import {
   Truck,
   GraduationCap,
   Wallet,
+  LifeBuoy,
 } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 import { usePlan } from '@/lib/hooks/use-plan'
 import { VoiceButton } from '@/components/voice/voice-button'
+import { useTutorialMenu } from '@/components/ajuda/tutorial-menu'
+import { ajudaDaVersao } from '@/lib/ajuda/menu'
 
 interface NavItem {
   href: string
@@ -109,6 +112,7 @@ const navSections: NavSection[] = [
     title: 'SISTEMA',
     items: [
       { href: '/tutorial',      label: 'Tutorial',      icon: BookOpen  },
+      { href: '/ajuda',         label: 'Ajuda',         icon: LifeBuoy  },
       { href: '/configuracoes', label: 'Configurações', icon: Settings  },
     ],
   },
@@ -127,6 +131,7 @@ interface SidebarProps {
 export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname()
   const { isPremium } = usePlan()
+  const tut = useTutorialMenu(ajudaDaVersao('padrao', isPremium))
 
   return (
     <>
@@ -160,6 +165,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto p-3 space-y-4">
+          {tut.toggle}
           {navSections.filter(s => !s.premium || isPremium).map((section) => (
             <div key={section.title}>
               <div className="px-3 mb-1 flex items-center gap-2">
@@ -183,12 +189,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                       : 'text-gray-400 dark:text-gray-500'
 
                   return (
+                    <div key={item.href} className="relative">
                     <Link
-                      key={item.href}
                       href={item.href}
                       onClick={onClose}
+                      {...tut.propsLink(item.href)}
                       className={cn(
                         'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
+                        tut.ativo && 'pr-9',
                         active
                           ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
                           : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100'
@@ -202,6 +210,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                         </span>
                       )}
                     </Link>
+                    {tut.botaoAjuda(item.href, item.label)}
+                    </div>
                   )
                 })}
               </div>
@@ -214,6 +224,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           <p className="text-xs text-gray-400 dark:text-gray-600 text-center">SyncroMoney © 2025</p>
         </div>
       </aside>
+      {tut.balao}
     </>
   )
 }
