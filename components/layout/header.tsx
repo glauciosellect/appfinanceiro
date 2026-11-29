@@ -83,7 +83,7 @@ export function Header({ onMenuClick, userEmail, notificacoes = [] }: HeaderProp
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
           title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
-          className="p-2 rounded-lg text-gray-500 hover:text-emerald-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="inline-flex min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 items-center justify-center rounded-lg text-gray-500 hover:text-[var(--nc-primary)] hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nc-primary)]"
         >
           {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
         </button>
@@ -92,12 +92,12 @@ export function Header({ onMenuClick, userEmail, notificacoes = [] }: HeaderProp
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              aria-label="Notificações"
-              className="relative p-2 rounded-lg text-gray-500 hover:text-emerald-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              aria-label={naoLidas > 0 ? `Notificações (${naoLidas} não lidas)` : 'Notificações'}
+              className="relative inline-flex min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 items-center justify-center rounded-lg text-gray-500 hover:text-[var(--nc-primary)] hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nc-primary)]"
             >
               <Bell className="h-[18px] w-[18px]" />
               {naoLidas > 0 && (
-                <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-[10px] font-bold text-white flex items-center justify-center">
+                <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center" style={{ background: 'var(--nc-primary)' }}>
                   {naoLidas}
                 </span>
               )}
@@ -122,8 +122,8 @@ export function Header({ onMenuClick, userEmail, notificacoes = [] }: HeaderProp
         {/* Usuário */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 rounded-xl pl-1.5 pr-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-sm font-bold text-white">
+            <button aria-label={`Menu do usuário ${nome}`} className="flex min-h-11 sm:min-h-9 items-center gap-2 rounded-xl pl-1.5 pr-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nc-primary)]">
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold text-white" style={{ background: 'linear-gradient(135deg, var(--nc-primary), var(--nc-secondary))' }} aria-hidden>
                 {inicial}
               </div>
               <span className="hidden sm:block text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-300 max-w-[140px] truncate">

@@ -97,3 +97,21 @@ export function baixarCsvTabela(nomeArquivo: string, cabecalho: string[], linhas
   a.click()
   URL.revokeObjectURL(url)
 }
+
+// ── Filtro de período sincronizado com a URL (?periodo=30 | ?de=AAAA-MM-DD&ate=AAAA-MM-DD) ──
+const PRESETS_VALIDOS = [7, 30, 60, 90]
+
+export function periodoDaUrl(busca: string): PeriodoEscolha | null {
+  const q = new URLSearchParams(busca)
+  const de = q.get('de')
+  const ate = q.get('ate')
+  const rx = /^\d{4}-\d{2}-\d{2}$/
+  if (de && ate && rx.test(de) && rx.test(ate)) return { tipo: 'custom', ini: de, fim: ate }
+  const d = Number(q.get('periodo'))
+  if (PRESETS_VALIDOS.includes(d)) return { tipo: 'preset', dias: d as PeriodoPreset }
+  return null
+}
+
+export function periodoParaUrl(p: PeriodoEscolha): string {
+  return p.tipo === 'preset' ? `?periodo=${p.dias}` : `?de=${p.ini}&ate=${p.fim}`
+}

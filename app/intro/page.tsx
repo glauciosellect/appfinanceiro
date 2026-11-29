@@ -10,13 +10,13 @@ import { formatCurrency } from '@/lib/utils'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { diasRestantesTrial, assinaturaAtiva } from '@/lib/supabase/assinatura'
 import { carregarDashboard, executarRelatorio, type DashboardDados, type LinhaRelatorio } from '@/lib/intro/relatorios'
-import { CardAgora, CardResumo, DashTitulo, GraficoMovimento, Rosca, Secao } from '@/components/dashboard/padrao'
-import { baixarCsvTabela, calcularPeriodo, diasDoIntervalo, fmtDataCurta, rotuloIntervalo, somarPorDia, type PeriodoEscolha } from '@/lib/dashboard/periodo'
+import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
+import { baixarCsvTabela, calcularPeriodo, diasDoIntervalo, fmtDataCurta, rotuloIntervalo, somarPorDia } from '@/lib/dashboard/periodo'
 
 // Dashboard Padrão NuClick aplicado ao SyncroMoney Intro.
 // Usa só funções que já existem no banco (intro_dashboard e intro_relatorio).
 
-const CORES = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16', '#ef4444']
 
 interface Bruto {
   vendasA: LinhaRelatorio[]; vendasP: LinhaRelatorio[]
@@ -27,9 +27,9 @@ interface Bruto {
 export default function IntroDashboardPage() {
   const [agora, setAgora] = useState<DashboardDados | null>(null)
   const [bruto, setBruto] = useState<Bruto | null>(null)
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState<{ tipo: 'erro' | 'negado'; msg?: string } | null>(null)
   const [diasTrial, setDiasTrial] = useState<number | null>(null)
-  const [periodo, setPeriodo] = useState<PeriodoEscolha>({ tipo: 'preset', dias: 30 })
+  const [periodo, setPeriodo] = usePeriodoUrl()
   const [carregando, setCarregando] = useState(true)
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
 
@@ -37,7 +37,7 @@ export default function IntroDashboardPage() {
 
   const carregar = useCallback(async () => {
     setCarregando(true)
-    setErro('')
+    setErro(null)
     const { atual, anterior } = per
     const [d, vA, vP, mA, mP, fm, pr] = await Promise.all([
       carregarDashboard(),
@@ -49,13 +49,14 @@ export default function IntroDashboardPage() {
       executarRelatorio('vendas_produto', atual.ini, atual.fim),
     ])
     const e = d.erro || vA.erro || vP.erro || mA.erro || mP.erro || fm.erro || pr.erro
-    if (e) setErro(e)
+    if (e) setErro(/jwt|permission denied|n[aã]o autenticado/i.test(e) ? { tipo: 'negado' } : { tipo: 'erro', msg: 'O servidor não respondeu como esperado. Tente novamente em instantes.' })
     setAgora(d.dados)
     setBruto({ vendasA: vA.linhas, vendasP: vP.linhas, movA: mA.linhas, movP: mP.linhas, formas: fm.linhas, produtos: pr.linhas })
     setAtualizadoEm(new Date())
     setCarregando(false)
   }, [per])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de dados ao mudar o período
   useEffect(() => { carregar() }, [carregar])
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function IntroDashboardPage() {
     const serieQtd = somarPorDia(bruto.vendasA.map(r => ({ data: String(r.data), valor: 1 })), dias)
     const serieEnt = somarPorDia(bruto.movA.map(r => ({ data: String(r.data), valor: n(r.entrada) })), dias)
     const serieSai = somarPorDia(bruto.movA.map(r => ({ data: String(r.data), valor: n(r.saida) })), dias)
-    const formas = bruto.formas.map((f, i) => ({ nome: String(f.forma), valor: n(f.total), cor: CORES[i % CORES.length] })).filter(f => f.valor > 0)
+    const formas = bruto.formas.map((f, i) => ({ nome: String(f.forma), valor: n(f.total), cor: CORES_CATEGORIA[i % CORES_CATEGORIA.length] })).filter(f => f.valor > 0)
     return {
       dias, vendasA, vendasP, qtdA, qtdP, entA, entP, saiA, saiP,
       ticketA: qtdA ? vendasA / qtdA : 0, ticketP: qtdP ? vendasP / qtdP : 0,
@@ -116,7 +117,7 @@ export default function IntroDashboardPage() {
       <DashTitulo
         subtitulo={`Resultados da loja · ${rotuloIntervalo(per.atual)} · comparado a ${rotuloIntervalo(per.anterior)}`}
         periodo={periodo} onPeriodo={setPeriodo}
-        atualizadoEm={atualizadoEm} onAtualizar={carregar} atualizando={carregando} onExportar={exportarResumo} />
+        atualizadoEm={atualizadoEm} onAtualizar={carregar} atualizando={carregando} onExportar={exportarResumo} exportarDesabilitado={!calc || !!erro} />
 
       {diasTrial !== null && (
         <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-800 px-4 py-3">
@@ -128,8 +129,7 @@ export default function IntroDashboardPage() {
         </div>
       )}
 
-      {erro && <p className="text-sm text-red-600">{erro}</p>}
-
+      {erro ? <EstadoPainel tipo={erro.tipo} mensagem={erro.msg} onTentar={carregar} /> : (<>
       <Secao titulo="Agora">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <CardAgora icone={Store} titulo="Caixa" carregando={!ok} href="/intro/caixa"
@@ -151,22 +151,22 @@ export default function IntroDashboardPage() {
       <Secao titulo="Resumo do período">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <CardResumo icone={TrendingUp} titulo="Vendas" tom="verde" carregando={!ok}
-            valor={formatCurrency(calc?.vendasA ?? 0)} atual={calc?.vendasA} anterior={calc?.vendasP} serie={calc?.serieVendas}
-            sub={rotuloIntervalo(per.atual)} dica="Total das vendas concluídas (inclui fiado)" />
+            valor={formatCurrency(calc?.vendasA ?? 0)} atual={calc?.vendasA} anterior={calc?.vendasP} anteriorTxt={formatCurrency(calc?.vendasP ?? 0)} serie={calc?.serieVendas}
+            sub="vendas concluídas" dica="Soma das vendas concluídas no período (inclui fiado, que ainda não foi recebido)" />
           <CardResumo icone={Hash} titulo="Nº de vendas" tom="azul" carregando={!ok}
-            valor={String(calc?.qtdA ?? 0)} atual={calc?.qtdA} anterior={calc?.qtdP} serie={calc?.serieQtd} sub="vendas concluídas" />
+            valor={String(calc?.qtdA ?? 0)} atual={calc?.qtdA} anterior={calc?.qtdP} anteriorTxt={String(calc?.qtdP ?? 0)} serie={calc?.serieQtd} sub="vendas concluídas" dica="Quantidade de vendas concluídas no período" />
           <CardResumo icone={CalendarClock} titulo="Ticket médio" tom="verde" carregando={!ok}
-            valor={formatCurrency(calc?.ticketA ?? 0)} atual={calc?.ticketA} anterior={calc?.ticketP} serie={calc?.serieTicket}
-            sub="vendas ÷ nº de vendas" />
+            valor={formatCurrency(calc?.ticketA ?? 0)} atual={calc?.ticketA} anterior={calc?.ticketP} anteriorTxt={formatCurrency(calc?.ticketP ?? 0)} serie={calc?.serieTicket}
+            sub="vendas ÷ nº de vendas" dica="Fórmula: total vendido ÷ número de vendas" />
           <CardResumo icone={CheckCircle} titulo="Entradas recebidas" tom="verde" carregando={!ok}
-            valor={formatCurrency(calc?.entA ?? 0)} atual={calc?.entA} anterior={calc?.entP} serie={calc?.serieEnt}
+            valor={formatCurrency(calc?.entA ?? 0)} atual={calc?.entA} anterior={calc?.entP} anteriorTxt={formatCurrency(calc?.entP ?? 0)} serie={calc?.serieEnt}
             sub="venda fiado só entra quando recebida" dica="Vendas recebidas na hora + contas recebidas" />
           <CardResumo icone={Receipt} titulo="Saídas pagas" tom="vermelho" inverso carregando={!ok}
-            valor={formatCurrency(calc?.saiA ?? 0)} atual={calc?.saiA} anterior={calc?.saiP} serie={calc?.serieSai}
-            sub="contas pagas no período" />
+            valor={formatCurrency(calc?.saiA ?? 0)} atual={calc?.saiA} anterior={calc?.saiP} anteriorTxt={formatCurrency(calc?.saiP ?? 0)} serie={calc?.serieSai}
+            sub="contas pagas no período" dica="Contas a pagar baixadas no período (fornecedores, acertos e despesas). Aumento é desfavorável." />
           <CardResumo icone={Scale} titulo="Resultado" tom={(calc ? calc.entA - calc.saiA : 0) >= 0 ? 'verde' : 'vermelho'} carregando={!ok}
-            valor={formatCurrency(calc ? calc.entA - calc.saiA : 0)} atual={calc ? calc.entA - calc.saiA : undefined} anterior={calc ? calc.entP - calc.saiP : undefined}
-            serie={calc?.serieRes} sub="entradas − saídas" />
+            valor={formatCurrency(calc ? calc.entA - calc.saiA : 0)} atual={calc ? calc.entA - calc.saiA : undefined} anterior={calc ? calc.entP - calc.saiP : undefined} anteriorTxt={formatCurrency(calc ? calc.entP - calc.saiP : 0)}
+            serie={calc?.serieRes} sub="entradas − saídas" dica="Fórmula: entradas recebidas − saídas pagas no período" />
         </div>
       </Secao>
 
@@ -174,8 +174,8 @@ export default function IntroDashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2">
             <GraficoMovimento titulo="Movimento da loja" carregando={!ok}
-              subtitulo="Vendas, entradas e saídas por dia. Dias sem registro aparecem como 0 (contagem real). Vendas incluem fiado; entradas só o que foi recebido."
-              series={[{ chave: 'vendas', nome: 'Vendas', cor: '#10b981' }, { chave: 'entradas', nome: 'Entradas', cor: '#3b82f6' }, { chave: 'saidas', nome: 'Saídas', cor: '#ef4444' }]}
+              subtitulo="Vendas, entradas e saídas por dia. Dia sem lançamento = sem movimentação, mostrado como R$ 0,00. Vendas incluem fiado; entradas só o que foi recebido."
+              series={[{ chave: 'vendas', nome: 'Vendas', cor: 'var(--nc-primary)' }, { chave: 'entradas', nome: 'Entradas', cor: 'var(--nc-info)' }, { chave: 'saidas', nome: 'Saídas', cor: 'var(--nc-danger)' }]}
               dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-loja-${per.atual.ini}_${per.atual.fim}`} />
           </div>
           <Rosca titulo="Vendas por forma de pagamento" subtitulo="Período selecionado" carregando={!ok}
@@ -261,6 +261,7 @@ export default function IntroDashboardPage() {
           </div>
         </Secao>
       )}
+      </>)}
     </div>
   )
 }

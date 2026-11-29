@@ -11,16 +11,16 @@ import {
   AlertTriangle, TrendingUp, TrendingDown, Clock, Wallet, ArrowRight, CheckCircle,
   Package, Scale, Hash, Receipt, CalendarClock,
 } from 'lucide-react'
-import { CardAgora, CardResumo, DashTitulo, GraficoMovimento, Rosca, Secao, Esqueleto } from '@/components/dashboard/padrao'
+import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, Esqueleto, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import {
   baixarCsvTabela, calcularPeriodo, dentro, diasDoIntervalo, fmtDataCurta, paraISO,
-  rotuloIntervalo, somarDias, somarPorDia, type PeriodoEscolha, type Intervalo,
+  rotuloIntervalo, somarDias, somarPorDia, type Intervalo,
 } from '@/lib/dashboard/periodo'
 
 // Dashboard Padrão NuClick aplicado ao SyncroMoney (versões PRO e PREMIUM).
 // Todos os números vêm das tabelas do app; nada é estimado.
 
-const CORES_ROSCA = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16']
 
 interface ParcelaReceber { valor: number; valor_recebido: number | null; status: string; data_vencimento: string; data_recebimento: string | null }
 interface ParcelaPagar { valor: number; valor_pago: number | null; status: string; data_vencimento: string; data_pagamento: string | null; contas_pagar: { categorias: { nome: string } | null } | null }
@@ -40,7 +40,8 @@ interface Dados {
 export default function DashboardPage() {
   const [userId, setUserId] = useState('')
   const [loading, setLoading] = useState(true)
-  const [periodo, setPeriodo] = useState<PeriodoEscolha>({ tipo: 'preset', dias: 30 })
+  const [periodo, setPeriodo] = usePeriodoUrl()
+  const [erro, setErro] = useState<{ tipo: 'erro' | 'negado'; msg?: string } | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
   const [estoque, setEstoque] = useState<{ totalProdutos: number; abaixoMinimo: number; valorTotal: number } | null>(null)
@@ -48,7 +49,10 @@ export default function DashboardPage() {
   const per = useMemo(() => calcularPeriodo(periodo), [periodo])
 
   useEffect(() => {
-    createClient().auth.getUser().then(({ data }) => { if (data.user) setUserId(data.user.id) })
+    createClient().auth.getUser().then(({ data }) => {
+      if (data.user) setUserId(data.user.id)
+      else { setErro({ tipo: 'negado' }); setLoading(false) }
+    }).catch(() => { setErro({ tipo: 'erro', msg: 'Não foi possível verificar sua sessão.' }); setLoading(false) })
     fetch('/api/estoque').then(r => r.json()).then(({ produtos }) => {
       if (!produtos) return
       const total = produtos.reduce((s: number, p: { estoque: number; estoque_minimo: number; preco_custo: number }) => s + p.estoque * p.preco_custo, 0)
@@ -61,7 +65,6 @@ export default function DashboardPage() {
     if (!userId) return
     setLoading(true)
     const supabase = createClient()
-    const hoje = paraISO(new Date())
     const em7dias = paraISO(new Date(Date.now() + 7 * 86_400_000))
 
     const [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar] = await Promise.all([
@@ -72,6 +75,16 @@ export default function DashboardPage() {
       supabase.from('parcelas_receber').select('valor,data_vencimento,conta_receber_id,contas_receber(descricao,clientes(nome))').eq('user_id', userId).in('status', ['aberto', 'atrasado']).lte('data_vencimento', em7dias).order('data_vencimento').limit(5),
       supabase.from('parcelas_pagar').select('valor,data_vencimento,conta_pagar_id,contas_pagar(descricao,fornecedores(nome))').eq('user_id', userId).in('status', ['aberto', 'atrasado']).lte('data_vencimento', em7dias).order('data_vencimento').limit(5),
     ])
+
+    const falha = [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar].find((r) => r.error)
+    if (falha?.error) {
+      const e = falha.error as { code?: string; message?: string }
+      const negado = e.code === '42501' || e.code === 'PGRST301' || /jwt|permission denied/i.test(e.message ?? '')
+      setErro(negado ? { tipo: 'negado' } : { tipo: 'erro', msg: 'O servidor não respondeu como esperado. Tente novamente em instantes.' })
+      setLoading(false)
+      return
+    }
+    setErro(null)
 
     const proximos: ProximoVencimento[] = [
       ...(rProxReceber.data ?? []).map((p: Record<string, unknown>) => {
@@ -95,9 +108,9 @@ export default function DashboardPage() {
     })
     setAtualizadoEm(new Date())
     setLoading(false)
-    void hoje
   }, [userId, per.anterior.ini, per.atual.fim])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de dados ao mudar o período
   useEffect(() => { fetchDados() }, [fetchDados])
 
   // ── Derivados (tudo calculado a partir das linhas reais) ────────────
@@ -131,7 +144,7 @@ export default function DashboardPage() {
     const catMap: Record<string, number> = {}
     for (const e of saidas.filter(e => dentro(e.data, per.atual))) catMap[e.categoria ?? 'Outros'] = (catMap[e.categoria ?? 'Outros'] ?? 0) + e.valor
     const categorias = Object.entries(catMap).sort((a, b) => b[1] - a[1]).slice(0, 6)
-      .map(([nome, valor], i) => ({ nome, valor, cor: CORES_ROSCA[i % CORES_ROSCA.length] }))
+      .map(([nome, valor], i) => ({ nome, valor, cor: CORES_CATEGORIA[i % CORES_CATEGORIA.length] }))
 
     const abertoRec = dados.precs.filter(p => p.status === 'aberto')
     const atrasRec = dados.precs.filter(p => p.status === 'atrasado')
@@ -189,9 +202,10 @@ export default function DashboardPage() {
     <div className="space-y-8 max-w-7xl mx-auto">
       <DashTitulo
         subtitulo={subtitulo} periodo={periodo} onPeriodo={setPeriodo}
-        atualizadoEm={atualizadoEm} onAtualizar={fetchDados} atualizando={loading} onExportar={exportarResumo}
+        atualizadoEm={atualizadoEm} onAtualizar={fetchDados} atualizando={loading} onExportar={exportarResumo} exportarDesabilitado={!calc || !!erro}
       />
 
+      {erro ? (<EstadoPainel tipo={erro.tipo} mensagem={erro.msg} onTentar={fetchDados} />) : (<>
       <Secao titulo="Agora">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <CardAgora icone={TrendingUp} titulo="A receber em aberto" tom="verde" href="/contas-receber" carregando={!ok}
@@ -210,23 +224,23 @@ export default function DashboardPage() {
       <Secao titulo="Resumo do período">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <CardResumo icone={CheckCircle} titulo="Recebido" tom="verde" carregando={!ok}
-            valor={formatCurrency(calc?.recA ?? 0)} atual={calc?.recA} anterior={calc?.recP} serie={calc?.serieEnt}
-            sub={rotuloIntervalo(per.atual)} dica="Parcelas recebidas + lançamentos de receita no período" />
+            valor={formatCurrency(calc?.recA ?? 0)} atual={calc?.recA} anterior={calc?.recP} anteriorTxt={formatCurrency(calc?.recP ?? 0)} serie={calc?.serieEnt}
+            sub="entrou no período" dica="Parcelas a receber baixadas no período + lançamentos de receita" />
           <CardResumo icone={Receipt} titulo="Pago" tom="vermelho" inverso carregando={!ok}
-            valor={formatCurrency(calc?.pagA ?? 0)} atual={calc?.pagA} anterior={calc?.pagP} serie={calc?.serieSai}
-            sub={rotuloIntervalo(per.atual)} dica="Parcelas pagas + lançamentos de despesa no período" />
+            valor={formatCurrency(calc?.pagA ?? 0)} atual={calc?.pagA} anterior={calc?.pagP} anteriorTxt={formatCurrency(calc?.pagP ?? 0)} serie={calc?.serieSai}
+            sub="saiu no período" dica="Parcelas a pagar baixadas no período + lançamentos de despesa. Aumento é desfavorável." />
           <CardResumo icone={Scale} titulo="Resultado" tom={(calc?.resA ?? 0) >= 0 ? 'verde' : 'vermelho'} carregando={!ok}
-            valor={formatCurrency(calc?.resA ?? 0)} atual={calc?.resA} anterior={calc?.resP} serie={calc?.serieRes}
-            sub="recebido − pago" dica="Diferença entre o que entrou e o que saiu no período" />
+            valor={formatCurrency(calc?.resA ?? 0)} atual={calc?.resA} anterior={calc?.resP} anteriorTxt={formatCurrency(calc?.resP ?? 0)} serie={calc?.serieRes}
+            sub="recebido − pago" dica="Fórmula: recebido − pago no período" />
           <CardResumo icone={Hash} titulo="Recebimentos" tom="azul" carregando={!ok}
-            valor={String(calc?.nRecA ?? 0)} atual={calc?.nRecA} anterior={calc?.nRecP} serie={calc?.serieQtdEnt}
-            sub="lançamentos recebidos" />
+            valor={String(calc?.nRecA ?? 0)} atual={calc?.nRecA} anterior={calc?.nRecP} anteriorTxt={String(calc?.nRecP ?? 0)} serie={calc?.serieQtdEnt}
+            sub="lançamentos recebidos" dica="Quantidade de parcelas recebidas + receitas lançadas no período" />
           <CardResumo icone={Hash} titulo="Pagamentos" tom="roxo" inverso carregando={!ok}
-            valor={String(calc?.nPagA ?? 0)} atual={calc?.nPagA} anterior={calc?.nPagP} serie={calc?.serieQtdSai}
-            sub="lançamentos pagos" />
+            valor={String(calc?.nPagA ?? 0)} atual={calc?.nPagA} anterior={calc?.nPagP} anteriorTxt={String(calc?.nPagP ?? 0)} serie={calc?.serieQtdSai}
+            sub="lançamentos pagos" dica="Quantidade de parcelas pagas + despesas lançadas no período" />
           <CardResumo icone={CalendarClock} titulo="Ticket médio recebido" tom="verde" carregando={!ok}
-            valor={formatCurrency(calc?.ticketA ?? 0)} atual={calc?.ticketA} anterior={calc?.ticketP} serie={calc?.serieTicket}
-            sub="recebido ÷ nº de recebimentos" />
+            valor={formatCurrency(calc?.ticketA ?? 0)} atual={calc?.ticketA} anterior={calc?.ticketP} anteriorTxt={formatCurrency(calc?.ticketP ?? 0)} serie={calc?.serieTicket}
+            sub="recebido ÷ nº de recebimentos" dica="Fórmula: recebido ÷ número de recebimentos no período" />
         </div>
       </Secao>
 
@@ -235,8 +249,8 @@ export default function DashboardPage() {
           <div className="lg:col-span-2">
             <GraficoMovimento
               titulo="Movimento financeiro" carregando={!ok}
-              subtitulo="Entradas e saídas por dia. Dias sem registro aparecem como 0 (contagem real)."
-              series={[{ chave: 'entradas', nome: 'Entradas', cor: '#10b981' }, { chave: 'saidas', nome: 'Saídas', cor: '#ef4444' }]}
+              subtitulo="Entradas e saídas por dia. Dia sem lançamento = sem movimentação, mostrado como R$ 0,00."
+              series={[{ chave: 'entradas', nome: 'Entradas', cor: 'var(--nc-primary)' }, { chave: 'saidas', nome: 'Saídas', cor: 'var(--nc-danger)' }]}
               dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-${per.atual.ini}_${per.atual.fim}`} />
           </div>
           <Rosca
@@ -421,6 +435,7 @@ export default function DashboardPage() {
         </div>
       </div>
       </Secao>
+      </>)}
     </div>
   )
 }

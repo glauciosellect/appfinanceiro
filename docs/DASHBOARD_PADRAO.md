@@ -1,35 +1,35 @@
-# Dashboard Padrão NuClick (regras extraídas do SyncroMoney)
+# Dashboard Padrão NuClick — aplicação no SyncroMoney
 
-> Extraído do print do dashboard modelo (SyncroFlow) e aplicado ao SyncroMoney.
-> O arquivo `NUCLICK_DASHBOARD_MASTER.md` não foi localizado; quando existir, comparar com este documento.
+Base: [`NUCLICK_DASHBOARD_MASTER.md`](./NUCLICK_DASHBOARD_MASTER.md) (cópia para os próximos produtos) + o dashboard modelo (print do SyncroFlow).
 
-## Layout (de cima para baixo)
-1. **Título "Dashboard"** + subtítulo `Resultados · <período atual> · comparado a <período anterior>`.
-2. Linha de ações: `Atualizado às HH:MM` · **Atualizar** · **Exportar resumo (CSV)**.
-3. **Filtro de período** (canto direito): 7 / 30 / 60 / 90 dias e **Personalizado** (de/até). Padrão: 30 dias. O período anterior tem sempre o mesmo tamanho e termina na véspera do atual.
-4. **AGORA** — 4 cards de status em tempo real (não dependem do filtro). Card que exige ação fica âmbar com a explicação ("requer atenção").
-5. **RESUMO DO PERÍODO** — 6 cards: valor, variação % vs período anterior (seta + cor), subtexto e minigráfico diário. Sem base anterior mostra "sem base anterior" (nunca "+∞%").
-6. **ANÁLISE** — gráfico de movimento por dia (área) com chips de totais, **Ver como tabela** e **CSV**; gráfico de rosca com legenda e % ao lado.
+## Regra de variação por produto
+Os tokens semânticos do MASTER (`--background`, `--surface*`, `--text-*`, `--border`, `--accent`, `--success`, `--warning`, `--danger`, `--info`) ficam **iguais em todos os produtos**.
+Só `--primary` e `--secondary` mudam por produto. No SyncroMoney são **verdes** (`--nc-primary` `#0A8F63`/`#34D399`, `--nc-secondary` `#0F766E`/`#2DD4BF`). Os tokens estão em `app/globals.css` com prefixo `--nc-`. Para outro produto, copie o bloco e troque só esses dois.
 
-## Regras
-- Só dado real do banco; dia sem registro = 0. Nada estimado.
-- Variação: `(atual − anterior) / |anterior|`; anterior = 0 → "sem base anterior". Cards de custo/despesa usam `inverso` (subir é ruim, fica vermelho).
-- Cor de destaque do SyncroMoney: **verde (emerald)**; vermelho = saída/atraso; âmbar = atenção; azul/roxo = contagens.
-- Claro e escuro; mobile em 1 coluna (AGORA) e cards empilhados.
-- CSV no padrão brasileiro: `;`, vírgula decimal, BOM UTF-8.
+## Layout
+Título + subtítulo (período e comparação) · Atualizado às / Atualizar / Exportar resumo (CSV) · filtro 7/30/60/90 dias e Personalizado (gravado na URL: `?periodo=30` ou `?de=…&ate=…`) · **AGORA** (4 cards em tempo real) · **RESUMO DO PERÍODO** (6 cards com variação vs período anterior, texto "antes: …", definição no ícone ⓘ e minigráfico) · **ANÁLISE** (movimento por dia com legenda clicável, tabela alternativa e CSV; rosca com legenda clicável).
 
-## Componentes (`components/dashboard/padrao.tsx`, `lib/dashboard/periodo.ts`)
-`DashTitulo`, `Secao`, `CardAgora`, `CardResumo`, `GraficoMovimento`, `Rosca`; helpers `calcularPeriodo`, `somarPorDia`, `variacaoPct`, `baixarCsvTabela`.
+## Regras de integridade
+- Só dado real. Dia sem lançamento = sem movimentação, mostrado como R$ 0,00 (avisado no subtítulo do gráfico). Sem base anterior → "sem base anterior", nunca "+∞%".
+- Período anterior sempre com o mesmo tamanho do atual.
+- Sentido do indicador: cards de saída/despesa/vencido usam `inverso` (aumento = vermelho/desfavorável). O sentido também sai em texto (leitor de tela e tooltip), não só por cor.
+- Estados: carregando (skeleton), sem dados (gráfico e rosca), erro com "Tentar novamente", acesso negado com link para login.
+- Gráficos: Recharts (a biblioteca que o app já usa). Animação desligada com `prefers-reduced-motion`.
+- Acessibilidade: foco visível, `aria-pressed` nos filtros/legendas, alvos de toque de 44 px no mobile, resumo textual e tabela equivalente do gráfico.
 
-## Métricas por versão do SyncroMoney
+## Métricas por versão (nenhuma migração de banco)
 | Bloco | PRO / PREMIUM (`/dashboard`) | Intro (`/intro`) |
 |---|---|---|
-| AGORA | A receber em aberto · A pagar em aberto · Em atraso · Saldo em contas | Caixa (aberto/fechado) · Vendas hoje · Contas vencidas · Atenção no estoque |
+| AGORA | A receber em aberto · A pagar em aberto · Em atraso · Saldo em contas | Caixa · Vendas hoje · Contas vencidas · Atenção no estoque |
 | RESUMO | Recebido · Pago · Resultado · Nº recebimentos · Nº pagamentos · Ticket médio recebido | Vendas · Nº de vendas · Ticket médio · Entradas recebidas · Saídas pagas · Resultado |
 | ANÁLISE | Entradas × saídas por dia · Despesas por categoria | Vendas, entradas e saídas por dia · Vendas por forma de pagamento |
 | Fonte | `parcelas_receber`, `parcelas_pagar`, `contas_correntes`, `transactions` | RPCs existentes `intro_dashboard` e `intro_relatorio` |
 
-Nenhuma migração de banco foi necessária.
-
 ## Barra superior
-Tema claro/escuro (sol/lua) · sino de notificações · avatar com inicial + nome em maiúsculas. O sino aceita `notificacoes` mas o app ainda não tem fonte de notificações: mostra "Nenhuma notificação".
+Tema claro/escuro (sol/lua, persiste e respeita `prefers-color-scheme`) · sino de notificações · avatar com inicial + nome. O app ainda **não tem sistema de notificações**: o sino aceita `notificacoes` e hoje mostra "Nenhuma notificação". O nome vem de `full_name`/`name` do cadastro; sem isso, usa a primeira parte do e-mail.
+
+## Fora do escopo desta entrega (MASTER pede "quando fizer sentido")
+Zoom de intervalo e drill-down nos gráficos, tabela de detalhamento com paginação no servidor, fonte Inter (o app usa Geist) e Glassmorphism.
+
+## Como rodar
+`npm run test` (Vitest, `tests/periodo.test.ts`) · `npm run build` · `npx eslint <arquivos>`.
