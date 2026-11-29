@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 import { SubscriptionGuard } from '@/components/subscription/subscription-guard'
+import { PaletaDeComandos } from '@/components/ajuda/paleta'
 import { AvisoPagamento } from '@/components/subscription/aviso-pagamento'
 
 interface DashboardLayoutProps {
@@ -19,6 +20,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <SubscriptionGuard>
+      <PaletaDeComandos versao="padrao" />
       {modoPdv ? (
         <div className="h-screen overflow-y-auto bg-gray-50 dark:bg-slate-950 p-4 lg:p-6">
           <div className="-mx-4 -mt-4 lg:-mx-6 lg:-mt-6 mb-4"><AvisoPagamento /></div>

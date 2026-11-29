@@ -4,10 +4,12 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, X, Users, Building2, Package, PackagePlus, Boxes,
-  ShoppingCart, Wallet, TrendingDown, TrendingUp, BarChart3, Settings, FileCheck2,
+  ShoppingCart, Wallet, TrendingDown, TrendingUp, BarChart3, Settings, FileCheck2, LifeBuoy,
 } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
+import { useTutorialMenu } from '@/components/ajuda/tutorial-menu'
+import { AJUDA_MENU_INTRO } from '@/lib/ajuda/menu'
 
 interface NavItem {
   href: string
@@ -30,6 +32,7 @@ const items: NavItem[] = [
   { href: '/intro/contas-receber', label: 'Contas a receber',      icon: TrendingUp },
   { href: '/intro/acertos',         label: 'Acerto com fornecedor', icon: FileCheck2 },
   { href: '/intro/relatorios',     label: 'Relatórios',            icon: BarChart3 },
+  { href: '/intro/ajuda',          label: 'Ajuda',                 icon: LifeBuoy },
   { href: '/intro/configuracoes',  label: 'Configurações',         icon: Settings },
 ]
 
@@ -40,6 +43,7 @@ interface Props {
 
 export function IntroSidebar({ open, onClose }: Props) {
   const pathname = usePathname()
+  const tut = useTutorialMenu(AJUDA_MENU_INTRO)
 
   return (
     <>
@@ -66,6 +70,7 @@ export function IntroSidebar({ open, onClose }: Props) {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+          {tut.toggle}
           {items.map((item) => {
             const active = item.href === '/intro'
               ? pathname === '/intro'
@@ -85,13 +90,15 @@ export function IntroSidebar({ open, onClose }: Props) {
             }
 
             return (
+              <div key={item.href} className="relative">
               <Link
-                key={item.href}
                 href={item.href}
                 prefetch={false}
                 onClick={onClose}
+                {...tut.propsLink(item.href)}
                 className={cn(
                   base,
+                  tut.ativo && 'pr-9',
                   active
                     ? 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100'
@@ -100,6 +107,8 @@ export function IntroSidebar({ open, onClose }: Props) {
                 <item.icon className={cn('h-4 w-4 shrink-0', active ? 'text-emerald-500' : 'text-gray-400 dark:text-gray-500')} />
                 <span className="truncate flex-1">{item.label}</span>
               </Link>
+              {tut.botaoAjuda(item.href, item.label)}
+              </div>
             )
           })}
         </nav>
@@ -108,6 +117,7 @@ export function IntroSidebar({ open, onClose }: Props) {
           <p className="text-xs text-gray-400 dark:text-gray-600 text-center">SyncroMoney Intro</p>
         </div>
       </aside>
+      {tut.balao}
     </>
   )
 }
