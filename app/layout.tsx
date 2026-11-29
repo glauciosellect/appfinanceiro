@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist } from 'next/font/google'
+import { Geist, Inter } from 'next/font/google'
 import './globals.css'
 import { ToastProvider } from '@/components/ui/toast'
 import { ThemeProvider } from '@/components/theme/theme-provider'
@@ -8,6 +8,13 @@ import { InstallPrompt } from '@/components/pwa/install-prompt'
 const geist = Geist({
   variable: '--font-geist-sans',
   subsets: ['latin'],
+})
+
+// Inter só é baixada onde a classe .nc-fonte é usada (dashboard e barra superior).
+const inter = Inter({
+  variable: '--font-inter',
+  subsets: ['latin'],
+  preload: false,
 })
 
 export const viewport: Viewport = {
@@ -72,7 +79,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${geist.variable} h-full`}>
+    <html lang="pt-BR" className={`${geist.variable} ${inter.variable} h-full`}>
       <body className="h-full">
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>

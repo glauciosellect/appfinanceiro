@@ -10,7 +10,7 @@ import { formatCurrency } from '@/lib/utils'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
 import { diasRestantesTrial, assinaturaAtiva } from '@/lib/supabase/assinatura'
 import { carregarDashboard, executarRelatorio, type DashboardDados, type LinhaRelatorio } from '@/lib/intro/relatorios'
-import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, TabelaDetalhe, CORES_CATEGORIA } from '@/components/dashboard/padrao'
 import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import { baixarCsvTabela, calcularPeriodo, diasDoIntervalo, fmtDataCurta, rotuloIntervalo, somarPorDia } from '@/lib/dashboard/periodo'
 
@@ -32,6 +32,8 @@ export default function IntroDashboardPage() {
   const [periodo, setPeriodo] = usePeriodoUrl()
   const [carregando, setCarregando] = useState(true)
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
+  const [diaSel, setDiaSel] = useState<string | null>(null)
+  const [formaSel, setFormaSel] = useState<string | null>(null)
 
   const per = useMemo(() => calcularPeriodo(periodo), [periodo])
 
@@ -90,6 +92,11 @@ export default function IntroDashboardPage() {
     }
   }, [bruto, per])
 
+  const vendasTabela = useMemo(() => (bruto?.vendasA ?? []).filter(l =>
+    (!diaSel || String(l.data).slice(0, 10) === diaSel) && (!formaSel || String(l.formas ?? '').split(' + ').includes(formaSel))), [bruto, diaSel, formaSel])
+  const movTabela = useMemo(() => (bruto?.movA ?? []).filter(l => !diaSel || String(l.data).slice(0, 10) === diaSel), [bruto, diaSel])
+  const filtroTxt = [diaSel && `dia ${diaSel.split('-').reverse().join('/')}`, formaSel && `pagamento ${formaSel}`].filter(Boolean).join(' · ')
+
   const totalConsignado = agora?.consignado_a_acertar.reduce((s, c) => s + Number(c.valor), 0) ?? 0
   const atencaoEstoque = agora ? agora.lotes_vencidos + agora.lotes_vencendo + agora.estoque_baixo : 0
   const vencidos = agora ? Number(agora.a_pagar_vencido) + Number(agora.a_receber_vencido) : 0
@@ -113,10 +120,10 @@ export default function IntroDashboardPage() {
   const dadosGrafico = calc ? calc.dias.map((d, i) => ({ data: d, rotulo: fmtDataCurta(d), vendas: calc.serieVendas[i], entradas: calc.serieEnt[i], saidas: calc.serieSai[i] })) : []
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
+    <div className="nc-fonte nc-fundo space-y-8 max-w-7xl mx-auto">
       <DashTitulo
         subtitulo={`Resultados da loja · ${rotuloIntervalo(per.atual)} · comparado a ${rotuloIntervalo(per.anterior)}`}
-        periodo={periodo} onPeriodo={setPeriodo}
+        periodo={periodo} onPeriodo={(p) => { setDiaSel(null); setFormaSel(null); setPeriodo(p) }}
         atualizadoEm={atualizadoEm} onAtualizar={carregar} atualizando={carregando} onExportar={exportarResumo} exportarDesabilitado={!calc || !!erro} />
 
       {diasTrial !== null && (
@@ -176,11 +183,47 @@ export default function IntroDashboardPage() {
             <GraficoMovimento titulo="Movimento da loja" carregando={!ok}
               subtitulo="Vendas, entradas e saídas por dia. Dia sem lançamento = sem movimentação, mostrado como R$ 0,00. Vendas incluem fiado; entradas só o que foi recebido."
               series={[{ chave: 'vendas', nome: 'Vendas', cor: 'var(--nc-primary)' }, { chave: 'entradas', nome: 'Entradas', cor: 'var(--nc-info)' }, { chave: 'saidas', nome: 'Saídas', cor: 'var(--nc-danger)' }]}
-              dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-loja-${per.atual.ini}_${per.atual.fim}`} />
+              dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-loja-${per.atual.ini}_${per.atual.fim}`}
+              diaSelecionado={diaSel} onDia={setDiaSel} />
           </div>
           <Rosca titulo="Vendas por forma de pagamento" subtitulo="Período selecionado" carregando={!ok}
             itens={calc?.formas ?? []} formato={formatCurrency}
-            centroValor={String(calc?.qtdA ?? 0)} centroRotulo="vendas" vazio="Nenhuma venda no período" />
+            centroValor={String(calc?.qtdA ?? 0)} centroRotulo="vendas" vazio="Nenhuma venda no período"
+            itemSelecionado={formaSel} onItem={setFormaSel} />
+        </div>
+        <div className="mt-4 space-y-4">
+          <TabelaDetalhe
+            titulo="Vendas do período" carregando={!ok}
+            subtitulo="Cada venda concluída. Clique em um dia do gráfico ou em uma forma de pagamento para filtrar."
+            colunas={[
+              { chave: 'numero', rotulo: 'Venda', tipo: 'numero' },
+              { chave: 'data', rotulo: 'Data e hora' },
+              { chave: 'cliente', rotulo: 'Cliente' },
+              { chave: 'formas', rotulo: 'Pagamento' },
+              { chave: 'total', rotulo: 'Total', tipo: 'moeda' },
+            ]}
+            linhas={vendasTabela} moeda={formatCurrency} nomeCsv={`vendas-${per.atual.ini}_${per.atual.fim}`}
+            ordemInicial={{ chave: 'data', dir: 'desc' }} vazio="Nenhuma venda no período"
+            filtroAtivo={filtroTxt || null} onLimparFiltro={() => { setDiaSel(null); setFormaSel(null) }} />
+          <TabelaDetalhe
+            titulo="Movimentação financeira" carregando={!ok}
+            subtitulo="Entradas e saídas do período (vendas recebidas, contas recebidas e contas pagas). Venda fiado só aparece quando recebida."
+            colunas={[
+              { chave: 'data', rotulo: 'Data', tipo: 'data' },
+              { chave: 'tipo', rotulo: 'Tipo' },
+              { chave: 'historico', rotulo: 'Histórico' },
+              { chave: 'pessoa', rotulo: 'Cliente / Fornecedor' },
+              { chave: 'entrada', rotulo: 'Entrada', tipo: 'moeda' },
+              { chave: 'saida', rotulo: 'Saída', tipo: 'moeda' },
+            ]}
+            linhas={movTabela} moeda={formatCurrency} nomeCsv={`movimentacao-${per.atual.ini}_${per.atual.fim}`}
+            ordemInicial={{ chave: 'data', dir: 'desc' }} vazio="Nenhuma movimentação no período"
+            filtroAtivo={diaSel ? `dia ${diaSel.split('-').reverse().join('/')}` : null} onLimparFiltro={() => setDiaSel(null)} />
+          <div className="flex flex-wrap gap-4 text-xs">
+            <Link href="/intro/relatorios" className="text-[var(--nc-primary)] hover:underline">Abrir relatórios completos →</Link>
+            <Link href="/intro/contas-receber" className="text-[var(--nc-primary)] hover:underline">Abrir contas a receber →</Link>
+            <Link href="/intro/contas-pagar" className="text-[var(--nc-primary)] hover:underline">Abrir contas a pagar →</Link>
+          </div>
         </div>
       </Secao>
 

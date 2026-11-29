@@ -11,7 +11,7 @@ import {
   AlertTriangle, TrendingUp, TrendingDown, Clock, Wallet, ArrowRight, CheckCircle,
   Package, Scale, Hash, Receipt, CalendarClock,
 } from 'lucide-react'
-import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, Esqueleto, CORES_CATEGORIA } from '@/components/dashboard/padrao'
+import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, TabelaDetalhe, Esqueleto, CORES_CATEGORIA } from '@/components/dashboard/padrao'
 import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import {
   baixarCsvTabela, calcularPeriodo, dentro, diasDoIntervalo, fmtDataCurta, paraISO,
@@ -22,12 +22,12 @@ import {
 // Todos os números vêm das tabelas do app; nada é estimado.
 
 
-interface ParcelaReceber { valor: number; valor_recebido: number | null; status: string; data_vencimento: string; data_recebimento: string | null }
-interface ParcelaPagar { valor: number; valor_pago: number | null; status: string; data_vencimento: string; data_pagamento: string | null; contas_pagar: { categorias: { nome: string } | null } | null }
-interface Tx { type: string; amount: number; date: string }
+interface ParcelaReceber { valor: number; valor_recebido: number | null; status: string; data_vencimento: string; data_recebimento: string | null; contas_receber: { descricao: string | null; clientes: { nome: string } | null } | null }
+interface ParcelaPagar { valor: number; valor_pago: number | null; status: string; data_vencimento: string; data_pagamento: string | null; contas_pagar: { descricao: string | null; categorias: { nome: string } | null; fornecedores: { nome: string } | null } | null }
+interface Tx { type: string; amount: number; date: string; description: string | null; category: string | null }
 interface ContaSaldo { id: string; nome_apelido: string; saldo_atual: number; tipo_conta: string }
 interface ProximoVencimento { descricao: string; cliente_fornecedor: string; valor: number; data: string; tipo: 'receber' | 'pagar' }
-interface Evento { data: string; valor: number; categoria?: string }
+interface Evento { data: string; valor: number; categoria?: string; descricao?: string; pessoa?: string }
 
 interface Dados {
   precs: ParcelaReceber[]
@@ -43,6 +43,8 @@ export default function DashboardPage() {
   const [periodo, setPeriodo] = usePeriodoUrl()
   const [erro, setErro] = useState<{ tipo: 'erro' | 'negado'; msg?: string } | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
+  const [diaSel, setDiaSel] = useState<string | null>(null)
+  const [catSel, setCatSel] = useState<string | null>(null)
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
   const [estoque, setEstoque] = useState<{ totalProdutos: number; abaixoMinimo: number; valorTotal: number } | null>(null)
 
@@ -68,10 +70,10 @@ export default function DashboardPage() {
     const em7dias = paraISO(new Date(Date.now() + 7 * 86_400_000))
 
     const [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar] = await Promise.all([
-      supabase.from('parcelas_receber').select('valor,valor_recebido,status,data_vencimento,data_recebimento').eq('user_id', userId),
-      supabase.from('parcelas_pagar').select('valor,valor_pago,status,data_vencimento,data_pagamento,contas_pagar(categorias(nome))').eq('user_id', userId),
+      supabase.from('parcelas_receber').select('valor,valor_recebido,status,data_vencimento,data_recebimento,contas_receber(descricao,clientes(nome))').eq('user_id', userId),
+      supabase.from('parcelas_pagar').select('valor,valor_pago,status,data_vencimento,data_pagamento,contas_pagar(descricao,categorias(nome),fornecedores(nome))').eq('user_id', userId),
       supabase.from('contas_correntes').select('id,nome_apelido,saldo_atual,tipo_conta').eq('user_id', userId).eq('ativo', true),
-      supabase.from('transactions').select('type,amount,date').eq('user_id', userId).gte('date', per.anterior.ini).lte('date', per.atual.fim),
+      supabase.from('transactions').select('type,amount,date,description,category').eq('user_id', userId).gte('date', per.anterior.ini).lte('date', per.atual.fim),
       supabase.from('parcelas_receber').select('valor,data_vencimento,conta_receber_id,contas_receber(descricao,clientes(nome))').eq('user_id', userId).in('status', ['aberto', 'atrasado']).lte('data_vencimento', em7dias).order('data_vencimento').limit(5),
       supabase.from('parcelas_pagar').select('valor,data_vencimento,conta_pagar_id,contas_pagar(descricao,fornecedores(nome))').eq('user_id', userId).in('status', ['aberto', 'atrasado']).lte('data_vencimento', em7dias).order('data_vencimento').limit(5),
     ])
@@ -117,15 +119,16 @@ export default function DashboardPage() {
   const calc = useMemo(() => {
     if (!dados) return null
     const entradas: Evento[] = [
-      ...dados.precs.filter(p => p.status === 'recebido').map(p => ({ data: (p.data_recebimento ?? p.data_vencimento).slice(0, 10), valor: p.valor_recebido ?? p.valor })),
-      ...dados.txs.filter(t => t.type === 'income').map(t => ({ data: t.date.slice(0, 10), valor: t.amount })),
+      ...dados.precs.filter(p => p.status === 'recebido').map(p => ({ data: (p.data_recebimento ?? p.data_vencimento).slice(0, 10), valor: p.valor_recebido ?? p.valor, descricao: p.contas_receber?.descricao ?? 'Recebimento', pessoa: p.contas_receber?.clientes?.nome ?? '' })),
+      ...dados.txs.filter(t => t.type === 'income').map(t => ({ data: t.date.slice(0, 10), valor: t.amount, descricao: t.description || 'Receita lançada', pessoa: '', categoria: t.category || 'Lançamentos avulsos' })),
     ]
     const saidas: Evento[] = [
       ...dados.ppags.filter(p => p.status === 'pago').map(p => ({
         data: (p.data_pagamento ?? p.data_vencimento).slice(0, 10), valor: p.valor_pago ?? p.valor,
         categoria: p.contas_pagar?.categorias?.nome || 'Outros',
+        descricao: p.contas_pagar?.descricao ?? 'Pagamento', pessoa: p.contas_pagar?.fornecedores?.nome ?? '',
       })),
-      ...dados.txs.filter(t => t.type === 'expense').map(t => ({ data: t.date.slice(0, 10), valor: t.amount, categoria: 'Lançamentos avulsos' })),
+      ...dados.txs.filter(t => t.type === 'expense').map(t => ({ data: t.date.slice(0, 10), valor: t.amount, categoria: 'Lançamentos avulsos', descricao: t.description || 'Despesa lançada', pessoa: '' })),
     ]
     const soma = (ev: Evento[], i: Intervalo) => ev.filter(e => dentro(e.data, i)).reduce((s, e) => s + e.valor, 0)
     const qtd = (ev: Evento[], i: Intervalo) => ev.filter(e => dentro(e.data, i)).length
@@ -152,7 +155,13 @@ export default function DashboardPage() {
     const atrasPag = dados.ppags.filter(p => p.status === 'atrasado')
     const v = (l: { valor: number }[]) => l.reduce((s, p) => s + p.valor, 0)
 
+    const linhas = [
+      ...entradas.filter(e => dentro(e.data, per.atual)).map(e => ({ data: e.data, tipo: 'Entrada', descricao: e.descricao ?? '', pessoa: e.pessoa ?? '', categoria: e.categoria ?? '—', valor: e.valor })),
+      ...saidas.filter(e => dentro(e.data, per.atual)).map(e => ({ data: e.data, tipo: 'Saída', descricao: e.descricao ?? '', pessoa: e.pessoa ?? '', categoria: e.categoria ?? 'Outros', valor: e.valor })),
+    ]
+
     return {
+      linhas,
       recA, recP, pagA, pagP, nRecA, nRecP, nPagA, nPagP,
       resA: recA - pagA, resP: recP - pagP,
       ticketA: nRecA ? recA / nRecA : 0, ticketP: nRecP ? recP / nRecP : 0,
@@ -184,6 +193,8 @@ export default function DashboardPage() {
       ])
   }
 
+  const linhasTabela = useMemo(() => (calc?.linhas ?? []).filter(l => (!diaSel || l.data === diaSel) && (!catSel || (l.tipo === 'Saída' && l.categoria === catSel))), [calc, diaSel, catSel])
+  const filtroTxt = [diaSel && `dia ${diaSel.split('-').reverse().join('/')}`, catSel && `categoria ${catSel}`].filter(Boolean).join(' · ')
   const dadosGrafico = calc ? calc.dias.map((d, i) => ({ data: d, rotulo: fmtDataCurta(d), entradas: calc.serieEnt[i], saidas: calc.serieSai[i] })) : []
   const ok = !loading && !!calc
   const Skeleton = Esqueleto
@@ -199,9 +210,9 @@ export default function DashboardPage() {
   const totalAlertas = resumo.qtdAlertasReceber + resumo.qtdAlertasPagar + (resumo.totalReceberAtrasado > 0 ? 1 : 0) + (resumo.totalPagarAtrasado > 0 ? 1 : 0)
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
+    <div className="nc-fonte nc-fundo space-y-8 max-w-7xl mx-auto">
       <DashTitulo
-        subtitulo={subtitulo} periodo={periodo} onPeriodo={setPeriodo}
+        subtitulo={subtitulo} periodo={periodo} onPeriodo={(p) => { setDiaSel(null); setCatSel(null); setPeriodo(p) }}
         atualizadoEm={atualizadoEm} onAtualizar={fetchDados} atualizando={loading} onExportar={exportarResumo} exportarDesabilitado={!calc || !!erro}
       />
 
@@ -251,12 +262,35 @@ export default function DashboardPage() {
               titulo="Movimento financeiro" carregando={!ok}
               subtitulo="Entradas e saídas por dia. Dia sem lançamento = sem movimentação, mostrado como R$ 0,00."
               series={[{ chave: 'entradas', nome: 'Entradas', cor: 'var(--nc-primary)' }, { chave: 'saidas', nome: 'Saídas', cor: 'var(--nc-danger)' }]}
-              dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-${per.atual.ini}_${per.atual.fim}`} />
+              dados={dadosGrafico} formato={formatCurrency} nomeCsv={`movimento-${per.atual.ini}_${per.atual.fim}`}
+              diaSelecionado={diaSel} onDia={setDiaSel} />
           </div>
           <Rosca
             titulo="Despesas por categoria" subtitulo="Pagamentos do período" carregando={!ok}
             itens={calc?.categorias ?? []} formato={formatCurrency}
-            centroValor={formatCurrency(calc?.pagA ?? 0)} centroRotulo="pago no período" vazio="Nenhuma despesa paga no período" />
+            centroValor={formatCurrency(calc?.pagA ?? 0)} centroRotulo="pago no período" vazio="Nenhuma despesa paga no período"
+            itemSelecionado={catSel} onItem={setCatSel} />
+        </div>
+        <div className="mt-4">
+          <TabelaDetalhe
+            titulo="Lançamentos do período" carregando={!ok}
+            subtitulo="Entradas e saídas do período selecionado, no mesmo critério dos cards e gráficos. Clique em um dia do gráfico ou em uma categoria para filtrar."
+            colunas={[
+              { chave: 'data', rotulo: 'Data', tipo: 'data' },
+              { chave: 'tipo', rotulo: 'Tipo' },
+              { chave: 'descricao', rotulo: 'Descrição' },
+              { chave: 'pessoa', rotulo: 'Cliente / Fornecedor' },
+              { chave: 'categoria', rotulo: 'Categoria' },
+              { chave: 'valor', rotulo: 'Valor', tipo: 'moeda' },
+            ]}
+            linhas={linhasTabela} moeda={formatCurrency} nomeCsv={`lancamentos-${per.atual.ini}_${per.atual.fim}`}
+            ordemInicial={{ chave: 'data', dir: 'desc' }}
+            filtroAtivo={filtroTxt || null} onLimparFiltro={() => { setDiaSel(null); setCatSel(null) }} />
+          <div className="mt-2 flex flex-wrap gap-4 text-xs">
+            <Link href="/contas-receber" className="text-[var(--nc-primary)] hover:underline">Abrir contas a receber →</Link>
+            <Link href="/contas-pagar" className="text-[var(--nc-primary)] hover:underline">Abrir contas a pagar →</Link>
+            <Link href="/transactions" className="text-[var(--nc-primary)] hover:underline">Abrir lançamentos →</Link>
+          </div>
         </div>
       </Secao>
 

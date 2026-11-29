@@ -66,7 +66,7 @@ export function Header({ onMenuClick, userEmail, notificacoes = [] }: HeaderProp
   }
 
   return (
-    <header className="h-16 border-b border-gray-100 bg-white dark:bg-gray-900 dark:border-gray-800 flex items-center justify-between px-4 lg:px-6">
+    <header className="nc-fonte h-16 border-b border-gray-100 bg-white dark:bg-gray-900 dark:border-gray-800 flex items-center justify-between px-4 lg:px-6">
       <button
         onClick={onMenuClick}
         aria-label="Abrir menu"

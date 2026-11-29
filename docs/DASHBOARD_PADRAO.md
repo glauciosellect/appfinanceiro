@@ -28,8 +28,13 @@ Título + subtítulo (período e comparação) · Atualizado às / Atualizar / E
 ## Barra superior
 Tema claro/escuro (sol/lua, persiste e respeita `prefers-color-scheme`) · sino de notificações · avatar com inicial + nome. O app ainda **não tem sistema de notificações**: o sino aceita `notificacoes` e hoje mostra "Nenhuma notificação". O nome vem de `full_name`/`name` do cadastro; sem isso, usa a primeira parte do e-mail.
 
-## Fora do escopo desta entrega (MASTER pede "quando fizer sentido")
-Zoom de intervalo e drill-down nos gráficos, tabela de detalhamento com paginação no servidor, fonte Inter (o app usa Geist) e Glassmorphism.
+## Recursos interativos (valem em Intro, PRO e PREMIUM)
+- **Zoom:** seletor de intervalo abaixo do gráfico de movimento (arrastar as alças); botão "Zoom … · limpar".
+- **Drill-down:** clicar em um dia do gráfico, ou na lupa de uma categoria / forma de pagamento, filtra a tabela de detalhamento; o filtro aparece como chip e pode ser limpo. Trocar o período limpa os filtros.
+- **Tabela de detalhamento:** busca (sem acento), ordenação por coluna (`aria-sort`), paginação de 10 linhas e CSV do recorte. Roda no navegador sobre as linhas já carregadas do período (lógica em `lib/dashboard/tabela.ts`, testada). Paginação no servidor só será necessária se o volume por período passar de alguns milhares de linhas; hoje não há rota que pagine.
+- **Glassmorphism moderado:** classe `.nc-vidro` (cards) com `@supports` e fallback opaco; desligado com `prefers-reduced-transparency`.
+- **Inter:** classe `.nc-fonte`, só no dashboard e na barra superior (carregada sob demanda); o restante do app segue em Geist.
+- **Limite conhecido:** as telas de contas a pagar/receber não aceitam filtro pela URL, então os atalhos "Abrir …" levam à lista sem filtro; o recorte fica na tabela do dashboard.
 
 ## Como rodar
-`npm run test` (Vitest, `tests/periodo.test.ts`) · `npm run build` · `npx eslint <arquivos>`.
+`npm run test` (Vitest, `tests/periodo.test.ts` e `tests/tabela.test.ts`) · `npm run build` · `npx eslint <arquivos>`.

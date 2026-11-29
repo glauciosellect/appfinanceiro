@@ -292,3 +292,25 @@ body {
   --nc-danger: #FF7185;
   --nc-info: #65B7FF;
 }
+
+
+/* Vidro moderado (MASTER): translúcido só onde o navegador suporta blur; senão, fundo opaco. */
+.nc-vidro { background: var(--nc-surface); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nc-vidro {
+    background: color-mix(in srgb, var(--nc-surface) 82%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nc-vidro { background: var(--nc-surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* Fundo suave atrás do dashboard para o vidro ter o que desfocar. */
+.nc-fundo {
+  background-image:
+    radial-gradient(40rem 20rem at 10% -5%, color-mix(in srgb, var(--nc-primary) 10%, transparent), transparent 70%),
+    radial-gradient(36rem 18rem at 95% 0%, color-mix(in srgb, var(--nc-info) 8%, transparent), transparent 70%);
+}
+/* Inter (MASTER) apenas no dashboard e na barra superior; o restante do app segue em Geist. */
+.nc-fonte { font-family: var(--font-inter), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
