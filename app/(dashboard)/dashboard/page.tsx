@@ -26,7 +26,8 @@ import {
 
 interface ParcelaReceber { valor: number; valor_recebido: number | null; status: string; data_vencimento: string; data_recebimento: string | null; contas_receber: { descricao: string | null; clientes: { nome: string } | null } | null }
 interface ParcelaPagar { valor: number; valor_pago: number | null; status: string; data_vencimento: string; data_pagamento: string | null; contas_pagar: { descricao: string | null; categorias: { nome: string } | null; fornecedores: { nome: string } | null } | null }
-interface Tx { type: string; amount: number; date: string; description: string | null; category: string | null }
+interface Tx { type: string; amount: number; date: string; description: string | null; category: string | null; data_competencia?: string | null }
+interface ContaComp { valor_total: number; data_competencia: string | null; created_at: string; categorias?: { nome: string } | null }
 interface ContaSaldo { id: string; nome_apelido: string; saldo_atual: number; tipo_conta: string }
 interface ProximoVencimento { descricao: string; cliente_fornecedor: string; valor: number; data: string; tipo: 'receber' | 'pagar' }
 interface Evento { data: string; valor: number; categoria?: string; descricao?: string; pessoa?: string }
@@ -37,6 +38,8 @@ interface Dados {
   txs: Tx[]
   contas: ContaSaldo[]
   proximos: ProximoVencimento[]
+  crComp: ContaComp[]
+  cpComp: ContaComp[]
 }
 
 export default function DashboardPage() {
@@ -71,16 +74,18 @@ export default function DashboardPage() {
     const supabase = createClient()
     const em7dias = paraISO(new Date(Date.now() + 7 * 86_400_000))
 
-    const [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar] = await Promise.all([
+    const [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar, rCrComp, rCpComp] = await Promise.all([
       supabase.from('parcelas_receber').select('valor,valor_recebido,status,data_vencimento,data_recebimento,contas_receber(descricao,clientes(nome))').eq('user_id', userId),
       supabase.from('parcelas_pagar').select('valor,valor_pago,status,data_vencimento,data_pagamento,contas_pagar(descricao,categorias(nome),fornecedores(nome))').eq('user_id', userId),
       supabase.from('contas_correntes').select('id,nome_apelido,saldo_atual,tipo_conta').eq('user_id', userId).eq('ativo', true),
-      supabase.from('transactions').select('type,amount,date,description,category').eq('user_id', userId).gte('date', per.anterior.ini).lte('date', per.atual.fim),
+      supabase.from('transactions').select('type,amount,date,description,category,data_competencia').eq('user_id', userId).gte('date', per.anterior.ini).lte('date', per.atual.fim),
       supabase.from('parcelas_receber').select('valor,data_vencimento,conta_receber_id,contas_receber(descricao,clientes(nome))').eq('user_id', userId).in('status', ['aberto', 'atrasado']).lte('data_vencimento', em7dias).order('data_vencimento').limit(5),
       supabase.from('parcelas_pagar').select('valor,data_vencimento,conta_pagar_id,contas_pagar(descricao,fornecedores(nome))').eq('user_id', userId).in('status', ['aberto', 'atrasado']).lte('data_vencimento', em7dias).order('data_vencimento').limit(5),
+      supabase.from('contas_receber').select('valor_total,data_competencia,created_at').eq('user_id', userId).is('deleted_at', null).neq('status', 'cancelado').limit(5000),
+      supabase.from('contas_pagar').select('valor_total,data_competencia,created_at,categorias(nome)').eq('user_id', userId).is('deleted_at', null).neq('status', 'cancelado').limit(5000),
     ])
 
-    const falha = [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar].find((r) => r.error)
+    const falha = [rReceber, rPagar, rContas, rTx, rProxReceber, rProxPagar, rCrComp, rCpComp].find((r) => r.error)
     if (falha?.error) {
       const e = falha.error as { code?: string; message?: string }
       const negado = e.code === '42501' || e.code === 'PGRST301' || /jwt|permission denied/i.test(e.message ?? '')
@@ -109,6 +114,8 @@ export default function DashboardPage() {
       txs: (rTx.data ?? []) as Tx[],
       contas: (rContas.data ?? []) as ContaSaldo[],
       proximos,
+      crComp: (rCrComp.data ?? []) as unknown as ContaComp[],
+      cpComp: (rCpComp.data ?? []) as unknown as ContaComp[],
     })
     setAtualizadoEm(new Date())
     setLoading(false)
@@ -165,8 +172,24 @@ export default function DashboardPage() {
     const saidasA = saidas.filter(e => dentro(e.data, per.atual)).map(e => ({ categoria: e.categoria ?? 'Outros', valor: e.valor }))
     const saidasP = saidas.filter(e => dentro(e.data, per.anterior)).map(e => ({ categoria: e.categoria ?? 'Outros', valor: e.valor }))
 
+    // Competência: data_competencia (ou a data de criação, para lançamentos antigos), valor cheio da conta, sem esperar o pagamento
+    const dataComp = (c: { data_competencia?: string | null; created_at: string }) => (c.data_competencia ?? c.created_at).slice(0, 10)
+    const recComp = [
+      ...dados.crComp.map(c => ({ data: dataComp(c), valor: c.valor_total })),
+      ...dados.txs.filter(t => t.type === 'income').map(t => ({ data: (t.data_competencia ?? t.date).slice(0, 10), valor: t.amount })),
+    ]
+    const saiComp = [
+      ...dados.cpComp.map(c => ({ data: dataComp(c), valor: c.valor_total, categoria: c.categorias?.nome || 'Outros' })),
+      ...dados.txs.filter(t => t.type === 'expense').map(t => ({ data: (t.data_competencia ?? t.date).slice(0, 10), valor: t.amount, categoria: t.category || 'Lançamentos avulsos' })),
+    ]
+    const compPer = (i: Intervalo) => ({
+      receita: recComp.filter(e => dentro(e.data, i)).reduce((s, e) => s + e.valor, 0),
+      saidas: saiComp.filter(e => dentro(e.data, i)).map(e => ({ categoria: e.categoria, valor: e.valor })),
+    })
+    const compA = compPer(per.atual), compP = compPer(per.anterior)
+
     return {
-      saidasA, saidasP,
+      saidasA, saidasP, compA, compP,
       linhas,
       recA, recP, pagA, pagP, nRecA, nRecP, nPagA, nPagP,
       resA: recA - pagA, resP: recP - pagP,
@@ -265,6 +288,7 @@ export default function DashboardPage() {
         {userId && (
           <DrePro userId={userId} carregando={!ok} erro={null}
             receitaA={calc?.recA ?? 0} receitaP={calc?.recP ?? 0} saidasA={calc?.saidasA ?? []} saidasP={calc?.saidasP ?? []}
+            compA={calc?.compA} compP={calc?.compP}
             montar={montarDrePro} moeda={formatCurrency}
             rotuloAtual={rotuloIntervalo(per.atual)} rotuloAnterior={rotuloIntervalo(per.anterior)} nomeCsv={`dre-gerencial-${per.atual.ini}_${per.atual.fim}`} />
         )}

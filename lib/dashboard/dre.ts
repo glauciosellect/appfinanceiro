@@ -75,7 +75,10 @@ function filhosJuntos(a: Agrupado['custos'], p: Agrupado['custos']) {
 }
 
 /** PRO/PREMIUM: receita = recebimentos; saídas agrupadas por categoria → bloco do DRE. */
-export function montarDrePro(a: { receita: number; saidas: SaidaCat[] }, p: { receita: number; saidas: SaidaCat[] }, mapa: Mapa): LinhaDre[] {
+export type RegimeDre = 'caixa' | 'competencia'
+
+export function montarDrePro(a: { receita: number; saidas: SaidaCat[] }, p: { receita: number; saidas: SaidaCat[] }, mapa: Mapa, regime: RegimeDre = 'caixa'): LinhaDre[] {
+  const comp = regime === 'competencia'
   const ga = agruparSaidas(a.saidas, mapa), gp = agruparSaidas(p.saidas, mapa)
   const ra = a.receita, rp = p.receita
   const liqA = ra - ga.deducoes.total, liqP = rp - gp.deducoes.total
@@ -83,10 +86,10 @@ export function montarDrePro(a: { receita: number; saidas: SaidaCat[] }, p: { re
   const opA = lbA - ga.despesas.total, opP = lbP - gp.despesas.total
   const resA = opA - ga.financeiro.total, resP = opP - gp.financeiro.total
   return [
-    { id: 'receita', rotulo: 'Receita bruta (recebida)', valor: ra, anterior: rp, tipo: 'item', nota: 'Parcelas a receber baixadas + receitas lançadas, pela data do recebimento.' },
+    { id: 'receita', rotulo: comp ? 'Receita bruta (competência)' : 'Receita bruta (recebida)', valor: ra, anterior: rp, tipo: 'item', nota: comp ? 'Valor total das contas a receber (exceto canceladas) + receitas lançadas, pela data de competência, mesmo que ainda não recebido.' : 'Parcelas a receber baixadas + receitas lançadas, pela data do recebimento.' },
     { id: 'deducoes', rotulo: '(−) Deduções e impostos sobre vendas', valor: ga.deducoes.total, anterior: gp.deducoes.total, tipo: 'item', filhos: filhosJuntos(ga.deducoes, gp.deducoes), nota: 'Só aparece o que você pagou em categorias classificadas como deduções. Os impostos das notas emitidas não são ligados às vendas.' },
     { id: 'liquida', rotulo: '= Receita líquida', valor: liqA, anterior: liqP, tipo: 'subtotal' },
-    { id: 'custos', rotulo: '(−) Custos (mercadoria e serviços)', valor: ga.custos.total, anterior: gp.custos.total, tipo: 'item', filhos: filhosJuntos(ga.custos, gp.custos), nota: 'Pagamentos classificados como custo. É o que foi pago no período, não o custo do que foi vendido.' },
+    { id: 'custos', rotulo: '(−) Custos (mercadoria e serviços)', valor: ga.custos.total, anterior: gp.custos.total, tipo: 'item', filhos: filhosJuntos(ga.custos, gp.custos), nota: comp ? 'Contas a pagar classificadas como custo, pela data de competência. Não é o custo do que foi vendido (CMV).' : 'Pagamentos classificados como custo. É o que foi pago no período, não o custo do que foi vendido.' },
     { id: 'bruto', rotulo: '= Lucro bruto', valor: lbA, anterior: lbP, tipo: 'subtotal' },
     { id: 'despesas', rotulo: '(−) Despesas operacionais', valor: ga.despesas.total, anterior: gp.despesas.total, tipo: 'item', filhos: filhosJuntos(ga.despesas, gp.despesas) },
     { id: 'operacional', rotulo: '= Resultado operacional', valor: opA, anterior: opP, tipo: 'subtotal' },

@@ -7,13 +7,14 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, Download, Info, SlidersHorizontal, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { baixarCsvTabela, variacaoPct } from '@/lib/dashboard/periodo'
-import { GRUPOS_DRE, grupoDe, pctDe, sugerirGrupo, type GrupoDre, type LinhaDre, type Mapa } from '@/lib/dashboard/dre'
+import { GRUPOS_DRE, grupoDe, pctDe, sugerirGrupo, type GrupoDre, type LinhaDre, type Mapa, type RegimeDre } from '@/lib/dashboard/dre'
 import { Esqueleto, EstadoPainel } from '@/components/dashboard/padrao'
 
 const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nc-primary)]'
 
-export function DreGerencial({ titulo = 'DRE gerencial', aviso, linhas, moeda, rotuloAtual, rotuloAnterior, nomeCsv, carregando, erro, onTentar, ajuste }: {
+export function DreGerencial({ titulo = 'DRE gerencial', regime = 'caixa', aviso, linhas, moeda, rotuloAtual, rotuloAnterior, nomeCsv, carregando, erro, onTentar, ajuste }: {
   titulo?: string
+  regime?: RegimeDre
   /** frase curta sobre o critério de datas desta versão */
   aviso: string
   linhas: LinhaDre[]
@@ -56,7 +57,9 @@ export function DreGerencial({ titulo = 'DRE gerencial', aviso, linhas, moeda, r
 
       <div role="note" className="mt-3 flex gap-2 rounded-xl border border-[var(--nc-border)] bg-[var(--nc-surface-muted)] p-3 text-xs text-[var(--nc-text-primary)]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nc-info)]" />
-        <p><b>DRE gerencial por regime de caixa, não é um DRE contábil.</b> {aviso} Não há competência, impostos sobre vendas nem depreciação nos dados do app; o que não existe aparece como “não apurado”.</p>
+        {regime === 'competencia'
+          ? <p><b>DRE gerencial por competência (parcial), ainda não é um DRE contábil completo.</b> {aviso} Impostos sobre vendas, depreciação e provisões ainda não são apurados; o que não existe aparece como “não apurado”.</p>
+          : <p><b>DRE gerencial por regime de caixa, não é um DRE contábil.</b> {aviso} Impostos sobre vendas e depreciação não existem nos dados deste modo; o que não existe aparece como “não apurado”.</p>}
       </div>
 
       {ajuste}
@@ -190,13 +193,16 @@ function lerMapa(chave: string): Mapa {
   } catch { return {} }
 }
 
-export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, montar, ...resto }: {
+export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, compA, compP, montar, ...resto }: {
   userId: string
+  /** dados por competência; sem eles só o regime de caixa é oferecido */
+  compA?: { receita: number; saidas: { categoria: string; valor: number }[] }
+  compP?: { receita: number; saidas: { categoria: string; valor: number }[] }
   receitaA: number
   receitaP: number
   saidasA: { categoria: string; valor: number }[]
   saidasP: { categoria: string; valor: number }[]
-  montar: (a: { receita: number; saidas: { categoria: string; valor: number }[] }, p: { receita: number; saidas: { categoria: string; valor: number }[] }, m: Mapa) => LinhaDre[]
+  montar: (a: { receita: number; saidas: { categoria: string; valor: number }[] }, p: { receita: number; saidas: { categoria: string; valor: number }[] }, m: Mapa, regime: RegimeDre) => LinhaDre[]
   moeda: (v: number) => string
   rotuloAtual: string
   rotuloAnterior: string
@@ -211,11 +217,26 @@ export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, montar, .
     setMapa(m)
     try { window.localStorage.setItem(chave, JSON.stringify(m)) } catch { /* sem armazenamento: vale só nesta sessão */ }
   }
-  const categorias = [...new Set([...saidasA, ...saidasP].map((s) => s.categoria))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const temComp = !!compA && !!compP
+  const [regime, setRegime] = useState<RegimeDre>('competencia')
+  const r: RegimeDre = temComp ? regime : 'caixa'
+  const a = r === 'competencia' ? compA! : { receita: receitaA, saidas: saidasA }
+  const p = r === 'competencia' ? compP! : { receita: receitaP, saidas: saidasP }
+  const categorias = [...new Set([...a.saidas, ...p.saidas].map((s) => s.categoria))].sort((x, y) => x.localeCompare(y, 'pt-BR'))
+  const seletor = temComp && (
+    <div role="group" aria-label="Regime do DRE" className="mt-3 inline-flex rounded-lg border border-[var(--nc-border)] p-0.5 text-xs">
+      {(['competencia', 'caixa'] as const).map((x) => (
+        <button key={x} onClick={() => setRegime(x)} aria-pressed={r === x}
+          className={cn('min-h-11 sm:min-h-8 rounded-md px-3 font-medium', FOCO, r === x ? 'bg-[var(--nc-primary)] text-white' : 'text-[var(--nc-text-secondary)] hover:bg-[var(--nc-surface-muted)]')}>
+          {x === 'competencia' ? 'Competência' : 'Caixa'}
+        </button>
+      ))}
+    </div>
+  )
   return (
-    <DreGerencial {...resto}
-      aviso="Receita pela data do recebimento e despesas pela data do pagamento, agrupadas por categoria."
-      linhas={montar({ receita: receitaA, saidas: saidasA }, { receita: receitaP, saidas: saidasP }, mapa)}
-      ajuste={<AjusteCategorias categorias={categorias} mapa={mapa} onMapa={salvar} />} />
+    <DreGerencial {...resto} regime={r}
+      aviso={r === 'competencia' ? 'Receita e despesas pela data de competência (quando a venda ou o custo ocorreu), agrupadas por categoria, mesmo sem pagamento.' : 'Receita pela data do recebimento e despesas pela data do pagamento, agrupadas por categoria.'}
+      linhas={montar(a, p, mapa, r)}
+      ajuste={<>{seletor}<AjusteCategorias categorias={categorias} mapa={mapa} onMapa={salvar} /></>} />
   )
 }

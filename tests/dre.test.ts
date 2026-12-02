@@ -44,6 +44,14 @@ describe('montarDrePro', () => {
   })
 })
 
+describe('montarDrePro por competência', () => {
+  it('usa os mesmos blocos e troca os rótulos de regime', () => {
+    const l = montarDrePro({ receita: 1000, saidas: [{ categoria: 'Aluguel', valor: 200 }] }, { receita: 0, saidas: [] }, {}, 'competencia')
+    expect(v(l, 'resultado')).toBe(800)
+    expect(l.find((x) => x.id === 'receita')!.rotulo).toContain('competência')
+  })
+})
+
 describe('montarDreIntro', () => {
   const e = { vendas: 1000, outrasReceitas: 50, cmv: 400, despesas: 150, comprasMercadoria: 700 }
   const l = montarDreIntro(e, { vendas: 0, outrasReceitas: 0, cmv: 0, despesas: 0, comprasMercadoria: 0 })

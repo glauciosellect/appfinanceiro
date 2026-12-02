@@ -1,6 +1,6 @@
 # Proposta: DRE verdadeiro (competência) para os produtos NuClick
 
-Status: **proposta, nada aplicado.** O que existe hoje é o "DRE gerencial por regime de caixa" no dashboard do SyncroMoney (Intro, PRO e PREMIUM), sem mudança de banco.
+Status: **etapa 1 aplicada em 02/12/2026 (competência + plano de contas, migração 20261202). Etapas 2 a 4 seguem como proposta.** O que existe hoje é o "DRE gerencial por regime de caixa" no dashboard do SyncroMoney (Intro, PRO e PREMIUM), sem mudança de banco.
 
 ## Por que o DRE gerencial de hoje não é um DRE contábil
 - Usa data de pagamento/recebimento (caixa). Um DRE usa a data em que a receita foi ganha e o custo ocorreu (competência).
