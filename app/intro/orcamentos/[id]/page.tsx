@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import {
   addItemPedido, getPedidoComItens, recalcularTotaisPedido, removeItemPedido, updateItemPedido, updatePedido,
 } from '@/lib/supabase/pedidos'
+import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
 import { AssistenteEletrica } from '@/components/orcamentos/assistente-eletrica'
@@ -308,6 +309,8 @@ export default function IntroOrcamentoEditorPage() {
           <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Instalação de 4 câmeras" className={`${campo} h-12`} />
         </label>
       </section>
+
+      <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
 
       {/* Itens */}
       <section className="space-y-3">

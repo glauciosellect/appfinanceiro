@@ -584,6 +584,7 @@ export interface Pedido {
   recusa_motivo?: string | null
   visto_em?: string | null
   visualizacoes?: number
+  conta_receber_id?: string | null
 }
 
 export interface PedidoItem {
@@ -613,6 +614,7 @@ export interface PedidoFormData {
   informacoes_adicionais?: string
   vendedor?: string
   validade_dias?: number | null
+  conta_receber_id?: string | null
   desconto_tipo: TipoDesconto
   desconto_valor: number
 }
