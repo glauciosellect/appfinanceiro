@@ -104,6 +104,7 @@ export async function createPedido(userId: string, formData?: Partial<PedidoForm
       referencia: formData?.referencia,
       observacoes: formData?.observacoes,
       status: 'pendente',
+      validade_dias: formData?.validade_dias ?? null,
       desconto_tipo: formData?.desconto_tipo ?? 'percentual',
       desconto_valor: formData?.desconto_valor ?? 0,
       subtotal: 0,
@@ -296,5 +297,15 @@ export async function getMarcaOrcamentoPublico(token: string): Promise<{ nome?: 
 export async function aceitarOrcamentoPublico(token: string): Promise<void> {
   const supabase = createClient()
   const { error } = await supabase.rpc('aceitar_orcamento_por_token', { p_token: token, p_ip: '' })
+  if (error) throw error
+}
+
+// Conta a abertura do link pelo cliente (aviso ao dono). Falha em silêncio: não pode atrapalhar o cliente.
+export async function registrarVisualizacaoOrcamento(token: string): Promise<void> {
+  await createClient().rpc('registrar_visualizacao_orcamento', { p_token: token })
+}
+
+export async function recusarOrcamentoPublico(token: string, motivo: string): Promise<void> {
+  const { error } = await createClient().rpc('recusar_orcamento_por_token', { p_token: token, p_motivo: motivo })
   if (error) throw error
 }

@@ -579,6 +579,12 @@ export interface Pedido {
   token_publico: string
   aceito_em?: string
   aceito_ip?: string
+  validade_dias?: number | null
+  recusado_em?: string | null
+  recusa_motivo?: string | null
+  visto_em?: string | null
+  visualizacoes?: number
+  conta_receber_id?: string | null
 }
 
 export interface PedidoItem {
@@ -607,6 +613,8 @@ export interface PedidoFormData {
   garantia?: string
   informacoes_adicionais?: string
   vendedor?: string
+  validade_dias?: number | null
+  conta_receber_id?: string | null
   desconto_tipo: TipoDesconto
   desconto_valor: number
 }
