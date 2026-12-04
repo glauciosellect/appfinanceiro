@@ -23,6 +23,7 @@ const PLANOS: Record<PlanoKey, { nome: string; preco: string; valor: number }> =
 }
 
 const FEATURES_INTRO = [
+  'Orçamentos pelo celular: PDF, link e aceite do cliente',
   'Cadastro de Clientes, Fornecedores e Produtos',
   'Entrada de mercadoria com margem e validade',
   'Consignação com acerto por fornecedor',

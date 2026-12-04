@@ -586,7 +586,8 @@ export interface PedidoItem {
   pedido_id: string
   user_id: string
   tipo: TipoItemPedido
-  item_id: string
+  // null = item digitado na hora, que não vem de nenhum cadastro (orçamento do INTRO)
+  item_id: string | null
   nome_item: string
   quantidade: number
   preco_unitario: number
@@ -612,7 +613,7 @@ export interface PedidoFormData {
 
 export interface PedidoItemFormData {
   tipo: TipoItemPedido
-  item_id: string
+  item_id: string | null
   nome_item: string
   quantidade: number
   preco_unitario: number
