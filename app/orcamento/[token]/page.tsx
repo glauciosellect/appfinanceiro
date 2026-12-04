@@ -6,8 +6,9 @@ import { useState, useEffect, useCallback } from 'react'
 import { extrairTokenOrcamento } from '@/lib/orcamento/link'
 import { useParams } from 'next/navigation'
 import { CheckCircle2, Loader2, Package, Wrench, FileQuestion } from 'lucide-react'
-import { getOrcamentoPublico, aceitarOrcamentoPublico, getMarcaOrcamentoPublico, recusarOrcamentoPublico, registrarVisualizacaoOrcamento } from '@/lib/supabase/pedidos'
+import { getOrcamentoPublico, aceitarOrcamentoAssinado, getMarcaOrcamentoPublico, recusarOrcamentoPublico, registrarVisualizacaoOrcamento } from '@/lib/supabase/pedidos'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { AssinaturaPad } from '@/components/orcamentos/assinatura-pad'
 import { dataLimite, estaVencido } from '@/lib/orcamento/situacao'
 import type { FiscalConfig, Pedido, PedidoItem } from '@/types'
 
@@ -22,6 +23,8 @@ export default function OrcamentoPublicoPage() {
   const [notFound, setNotFound] = useState(false)
   const [aceitando, setAceitando] = useState(false)
   const [recusando, setRecusando] = useState(false)
+  const [assinatura, setAssinatura] = useState<string | null>(null)
+  const [nomeAssina, setNomeAssina] = useState('')
   const [motivo, setMotivo] = useState('')
   const [pedindoMotivo, setPedindoMotivo] = useState(false)
   const [marca, setMarca] = useState<{ nome?: string; logo_url?: string } | null>(null)
@@ -67,7 +70,7 @@ export default function OrcamentoPublicoPage() {
     if (!token) return
     setAceitando(true)
     try {
-      await aceitarOrcamentoPublico(token)
+      await aceitarOrcamentoAssinado(token, nomeAssina, assinatura)
       await fetchTudo()
     } catch {
       setAceitando(false)
@@ -330,6 +333,9 @@ export default function OrcamentoPublicoPage() {
               {dataLimite(pedido) && (
                 <p className="text-xs text-center text-gray-500">Válido até {formatDate(dataLimite(pedido) ?? '')}</p>
               )}
+              <input value={nomeAssina} onChange={(e) => setNomeAssina(e.target.value)} placeholder="Seu nome (opcional)" maxLength={120}
+                className="w-full rounded-xl border border-gray-200 p-3 text-sm" />
+              <AssinaturaPad aoMudar={setAssinatura} />
               <button
                 onClick={handleAceitar}
                 disabled={aceitando}

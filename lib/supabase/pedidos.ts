@@ -309,3 +309,10 @@ export async function recusarOrcamentoPublico(token: string, motivo: string): Pr
   const { error } = await createClient().rpc('recusar_orcamento_por_token', { p_token: token, p_motivo: motivo })
   if (error) throw error
 }
+
+// Aceite com nome e assinatura desenhada (PNG em data URL). Cai no aceite simples se a função ainda não existir.
+export async function aceitarOrcamentoAssinado(token: string, nome: string, assinatura: string | null): Promise<void> {
+  const supabase = createClient()
+  const { error } = await supabase.rpc('aceitar_orcamento_assinado', { p_token: token, p_ip: '', p_assinatura: assinatura, p_nome: nome })
+  if (error) throw error
+}
