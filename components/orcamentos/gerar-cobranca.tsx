@@ -63,6 +63,13 @@ export function GerarCobranca({ pedido, userId, aoGerar }: { pedido: Pedido; use
       <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
         <Banknote className="h-5 w-5 text-emerald-600" /> Cliente aceitou: gerar cobrança
       </div>
+      {pedido.assinatura_cliente && (
+        <div className="rounded-xl border border-gray-100 p-2 bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={pedido.assinatura_cliente} alt="Assinatura do cliente" className="h-16 mx-auto" />
+          <p className="text-center text-xs text-gray-500">{pedido.assinatura_nome ? `Assinado por ${pedido.assinatura_nome}` : 'Assinatura do cliente'}</p>
+        </div>
+      )}
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sinal / entrada (opcional)
         <input value={sinal} onChange={(e) => setSinal(e.target.value)} inputMode="decimal" placeholder="0,00"
           className="mt-1 w-full h-12 px-3 rounded-xl border border-gray-200 text-base bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100" />

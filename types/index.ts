@@ -585,6 +585,8 @@ export interface Pedido {
   visto_em?: string | null
   visualizacoes?: number
   conta_receber_id?: string | null
+  assinatura_cliente?: string | null
+  assinatura_nome?: string | null
 }
 
 export interface PedidoItem {
