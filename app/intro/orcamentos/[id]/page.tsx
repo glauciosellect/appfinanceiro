@@ -5,13 +5,14 @@ export const dynamic = 'force-dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, ChevronDown, Loader2, Minus, Package, Plus, Send, Trash2, UserRound, Wrench } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Loader2, Minus, Package, Plus, Send, Trash2, UserRound, Wand2, Wrench } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
   addItemPedido, getPedidoComItens, recalcularTotaisPedido, removeItemPedido, updateItemPedido, updatePedido,
 } from '@/lib/supabase/pedidos'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
+import { AssistenteCftv } from '@/components/orcamentos/assistente-cftv'
 import { lerNumero, textoNumero } from '@/lib/orcamento/numero'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency } from '@/lib/utils'
@@ -114,6 +115,7 @@ export default function IntroOrcamentoEditorPage() {
 
   const [folhaCliente, setFolhaCliente] = useState(false)
   const [folhaItem, setFolhaItem] = useState(false)
+  const [folhaCalculo, setFolhaCalculo] = useState(false)
   const [salvo, setSalvo] = useState<'salvo' | 'salvando' | 'erro'>('salvo')
   const [indo, setIndo] = useState(false)
 
@@ -215,6 +217,10 @@ export default function IntroOrcamentoEditorPage() {
     }
   }
 
+  async function adicionarLinhas(novos: NovoItem[]) {
+    for (const n of novos) await adicionarItem(n)
+  }
+
   async function mudarItem(id: string, campos: { quantidade?: number; preco_unitario?: number }) {
     try {
       const atualizado = await updateItemPedido(userId, id, campos)
@@ -313,6 +319,10 @@ export default function IntroOrcamentoEditorPage() {
           className="w-full h-14 rounded-2xl border-2 border-dashed border-emerald-400 text-emerald-700 font-bold flex items-center justify-center gap-2 active:bg-emerald-50">
           <Plus className="h-5 w-5" />Adicionar item
         </button>
+        <button onClick={() => setFolhaCalculo(true)}
+          className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
+          <Wand2 className="h-5 w-5" />Calcular CFTV/alarme (opcional)
+        </button>
       </section>
 
       {/* Mais detalhes */}
@@ -376,6 +386,7 @@ export default function IntroOrcamentoEditorPage() {
       </div>
 
       <EscolherCliente aberta={folhaCliente} userId={userId} onFechar={() => setFolhaCliente(false)} onEscolhido={escolherCliente} />
+      <AssistenteCftv aberta={folhaCalculo} onFechar={() => setFolhaCalculo(false)} onAdicionarLinhas={adicionarLinhas} />
       <AdicionarItem aberta={folhaItem} userId={userId} onFechar={() => setFolhaItem(false)} onAdicionar={adicionarItem} />
     </div>
   )
