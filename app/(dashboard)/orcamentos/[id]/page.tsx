@@ -315,6 +315,9 @@ export default function OrcamentoDetalhePage() {
             <p className="text-sm text-gray-500">Detalhes e itens do orçamento</p>
           </div>
         </div>
+        <Button variant="outline" onClick={() => router.push(`/orcamentos/${pedido.id}/compras`)} className="w-full sm:w-auto">
+          Lista de compras
+        </Button>
         <Button variant="outline" onClick={() => router.push(`/orcamentos/${pedido.id}/pdf`)} className="w-full sm:w-auto">
           <FileOutput className="h-4 w-4 mr-2" />
           Gerar Orçamento

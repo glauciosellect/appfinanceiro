@@ -329,6 +329,10 @@ export default function IntroOrcamentoEditorPage() {
           className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
           <Wand2 className="h-5 w-5" />Calcular elétrica (opcional)
         </button>
+        <button onClick={() => router.push(`/intro/orcamentos/${pedidoId}/compras`)}
+          className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
+          <Package className="h-5 w-5" />Lista de compras
+        </button>
       </section>
 
       {/* Mais detalhes */}
