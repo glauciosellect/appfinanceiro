@@ -183,6 +183,12 @@ export const AJUDA_MENU_INTRO: Record<string, AjudaMenu> = {
     oQueFaz: 'Mostra se o caixa está aberto, as vendas dos últimos 7 dias, as entradas do dia por forma de pagamento, o consignado a acertar, os alertas de estoque e os mais vendidos do mês.',
     dica: 'Comece o dia por aqui e abra o caixa se ainda estiver fechado.',
   },
+  '/intro/orcamentos': {
+    titulo: 'Orçamentos',
+    oQueE: 'Onde você monta o orçamento do serviço e manda para o cliente pelo celular.',
+    oQueFaz: 'Escolhe o cliente, adiciona serviços e materiais (do seu catálogo ou digitados na hora), aplica desconto e envia o PDF ou o link pelo WhatsApp. O cliente abre o link e aceita sem criar conta.',
+    dica: 'Marque “Guardar nos meus itens” ao digitar um item: da próxima vez ele já aparece pronto.',
+  },
   '/intro/pdv': {
     titulo: 'PDV',
     oQueE: 'A frente de caixa para vender no balcão.',

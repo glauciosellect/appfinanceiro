@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Boxes, Building2, Clock, Package, Settings, ShoppingCart, Wallet, Store, Receipt, Hash, Scale, CheckCircle, TrendingUp, CalendarClock } from 'lucide-react'
+import { AlertTriangle, Boxes, Building2, Clock, Package, Settings, ShoppingCart, Wallet, Store, Receipt, Hash, Scale, CheckCircle, TrendingUp, CalendarClock, FileText } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/utils'
 import { carregarContextoSistema } from '@/lib/intro/sistema-client'
@@ -126,6 +126,11 @@ export default function IntroDashboardPage() {
         subtitulo={`Resultados da loja · ${rotuloIntervalo(per.atual)} · comparado a ${rotuloIntervalo(per.anterior)}`}
         periodo={periodo} onPeriodo={(p) => { setDiaSel(null); setFormaSel(null); setPeriodo(p) }}
         atualizadoEm={atualizadoEm} onAtualizar={carregar} atualizando={carregando} onExportar={exportarResumo} exportarDesabilitado={!calc || !!erro} />
+
+      <Link href="/intro/orcamentos" className="flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 min-h-16 text-white shadow-sm active:bg-emerald-700">
+        <FileText className="h-6 w-6 shrink-0" />
+        <span className="flex-1 font-bold text-base">Orçamentos: fazer um novo ou ver os enviados</span>
+      </Link>
 
       {diasTrial !== null && (
         <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-800 px-4 py-3">
