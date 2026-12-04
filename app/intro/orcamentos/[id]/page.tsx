@@ -13,6 +13,8 @@ import {
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
+import { ModelosOficio } from '@/components/orcamentos/modelos-oficio'
+import { AssistenteAr } from '@/components/orcamentos/assistente-ar'
 import { AssistenteEletrica } from '@/components/orcamentos/assistente-eletrica'
 import { AssistenteCftv } from '@/components/orcamentos/assistente-cftv'
 import { lerNumero, textoNumero } from '@/lib/orcamento/numero'
@@ -120,6 +122,8 @@ export default function IntroOrcamentoEditorPage() {
   const [folhaItem, setFolhaItem] = useState(false)
   const [folhaCalculo, setFolhaCalculo] = useState(false)
   const [folhaEletrica, setFolhaEletrica] = useState(false)
+  const [folhaModelos, setFolhaModelos] = useState(false)
+  const [folhaAr, setFolhaAr] = useState(false)
   const [salvo, setSalvo] = useState<'salvo' | 'salvando' | 'erro'>('salvo')
   const [indo, setIndo] = useState(false)
 
@@ -326,6 +330,10 @@ export default function IntroOrcamentoEditorPage() {
           className="w-full h-14 rounded-2xl border-2 border-dashed border-emerald-400 text-emerald-700 font-bold flex items-center justify-center gap-2 active:bg-emerald-50">
           <Plus className="h-5 w-5" />Adicionar item
         </button>
+        <button onClick={() => setFolhaModelos(true)}
+          className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
+          <Wrench className="h-5 w-5" />Modelos por ofício
+        </button>
         <button onClick={() => setFolhaCalculo(true)}
           className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
           <Wand2 className="h-5 w-5" />Calcular CFTV/alarme (opcional)
@@ -333,6 +341,10 @@ export default function IntroOrcamentoEditorPage() {
         <button onClick={() => setFolhaEletrica(true)}
           className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
           <Wand2 className="h-5 w-5" />Calcular elétrica (opcional)
+        </button>
+        <button onClick={() => setFolhaAr(true)}
+          className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
+          <Wand2 className="h-5 w-5" />Calcular ar-condicionado (opcional)
         </button>
         <button onClick={() => router.push(`/intro/orcamentos/${pedidoId}/compras`)}
           className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
@@ -413,6 +425,8 @@ export default function IntroOrcamentoEditorPage() {
       </div>
 
       <EscolherCliente aberta={folhaCliente} userId={userId} onFechar={() => setFolhaCliente(false)} onEscolhido={escolherCliente} />
+      <ModelosOficio aberta={folhaModelos} onFechar={() => setFolhaModelos(false)} onAdicionarLinhas={adicionarLinhas} />
+      <AssistenteAr aberta={folhaAr} onFechar={() => setFolhaAr(false)} onAdicionarLinhas={adicionarLinhas} />
       <AssistenteEletrica aberta={folhaEletrica} onFechar={() => setFolhaEletrica(false)} onAdicionarLinhas={adicionarLinhas} />
       <AssistenteCftv aberta={folhaCalculo} onFechar={() => setFolhaCalculo(false)} onAdicionarLinhas={adicionarLinhas} />
       <AdicionarItem aberta={folhaItem} userId={userId} onFechar={() => setFolhaItem(false)} onAdicionar={adicionarItem} />
