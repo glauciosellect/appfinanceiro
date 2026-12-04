@@ -94,12 +94,43 @@ export default function IntroOrcamentosPage() {
     })
   }, [pedidos, filtro, busca])
 
+  // Resumo do mês (relatório simples): quanto foi orçado, quanto o cliente aceitou e quanto ficou em aberto.
+  const resumoMes = useMemo(() => {
+    const agora = new Date()
+    let orcado = 0, aceito = 0, aberto = 0, qtd = 0
+    for (const p of pedidos) {
+      const d = new Date(p.created_at)
+      if (d.getMonth() !== agora.getMonth() || d.getFullYear() !== agora.getFullYear()) continue
+      if (p.status === 'cancelado') continue
+      qtd += 1
+      orcado += p.total
+      if (p.aceito_em || p.status === 'concluido') aceito += p.total
+      else aberto += p.total
+    }
+    return { orcado, aceito, aberto, qtd }
+  }, [pedidos])
+
   return (
     <div className="max-w-2xl mx-auto pb-28">
       <div className="mb-4">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Orçamentos</h1>
         <p className="text-sm text-gray-500">Monte, envie pelo WhatsApp e veja quando o cliente aceita.</p>
       </div>
+
+      {resumoMes.qtd > 0 && (
+        <div className="grid grid-cols-3 gap-2 mb-4 text-center">
+          {[
+            ['Orçado no mês', resumoMes.orcado, 'text-gray-900'],
+            ['Aceito', resumoMes.aceito, 'text-emerald-700'],
+            ['Em aberto', resumoMes.aberto, 'text-amber-700'],
+          ].map(([rotulo, valor, cor]) => (
+            <div key={rotulo as string} className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 py-3 px-1">
+              <p className="text-[11px] text-gray-500">{rotulo as string}</p>
+              <p className={`text-sm font-bold ${cor as string}`}>{formatCurrency(valor as number)}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="relative mb-3">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
