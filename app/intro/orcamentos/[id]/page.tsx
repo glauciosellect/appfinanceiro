@@ -111,6 +111,7 @@ export default function IntroOrcamentoEditorPage() {
   const [descontoTexto, setDescontoTexto] = useState('')
   const [condicoes, setCondicoes] = useState('')
   const [garantia, setGarantia] = useState('')
+  const [validade, setValidade] = useState<number | null>(15)
   const [info, setInfo] = useState('')
   const [maisAberto, setMaisAberto] = useState(false)
 
@@ -138,6 +139,7 @@ export default function IntroOrcamentoEditorPage() {
       setDescontoTexto(r.pedido.desconto_valor ? textoNumero(r.pedido.desconto_valor) : '')
       setCondicoes(r.pedido.condicoes_pagamento ?? '')
       setGarantia(r.pedido.garantia ?? '')
+      setValidade(r.pedido.validade_dias ?? null)
       setInfo(r.pedido.informacoes_adicionais ?? '')
       setMaisAberto(Boolean(r.pedido.condicoes_pagamento || r.pedido.garantia || r.pedido.informacoes_adicionais || r.pedido.desconto_valor))
       descontoCarregado.current = { tipo: r.pedido.desconto_tipo, valor: r.pedido.desconto_valor }
@@ -166,7 +168,7 @@ export default function IntroOrcamentoEditorPage() {
     setSalvo('salvando')
     try {
       await updatePedido(userId, pedido.id, {
-        titulo, condicoes_pagamento: condicoes, garantia, informacoes_adicionais: info,
+        titulo, condicoes_pagamento: condicoes, garantia, informacoes_adicionais: info, validade_dias: validade,
         desconto_tipo: descontoTipo, desconto_valor: descontoValor,
       })
       const mudouDesconto = descontoCarregado.current.tipo !== descontoTipo || descontoCarregado.current.valor !== descontoValor
@@ -181,7 +183,7 @@ export default function IntroOrcamentoEditorPage() {
       setSalvo('erro')
       return false
     }
-  }, [pedido, userId, titulo, condicoes, garantia, info, descontoTipo, descontoValor])
+  }, [pedido, userId, titulo, condicoes, garantia, info, validade, descontoTipo, descontoValor])
 
   // Salvamento automático: espera o usuário parar de digitar
   useEffect(() => {
@@ -191,7 +193,7 @@ export default function IntroOrcamentoEditorPage() {
     const t = setTimeout(() => { salvarCampos() }, 800)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [titulo, condicoes, garantia, info, descontoTipo, descontoTexto])
+  }, [titulo, condicoes, garantia, info, validade, descontoTipo, descontoTexto])
 
   async function escolherCliente(c: Cliente) {
     if (!pedido) return
@@ -362,6 +364,18 @@ export default function IntroOrcamentoEditorPage() {
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Condições de pagamento</span>
               <textarea value={condicoes} onChange={(e) => setCondicoes(e.target.value)} rows={2} placeholder="Ex.: 50% na entrada e 50% na entrega" className={`${campo} py-3`} />
             </label>
+            <div>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Validade do orçamento</span>
+              <div className="mt-1 flex gap-2 overflow-x-auto">
+                {([7, 15, 30, null] as const).map((d) => (
+                  <button key={String(d)} onClick={() => setValidade(d)}
+                    className={`h-12 px-4 shrink-0 rounded-xl border text-sm font-bold ${validade === d ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-gray-200 text-gray-600 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300'}`}>
+                    {d === null ? 'Sem validade' : `${d} dias`}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">Depois desse prazo o cliente não consegue mais aceitar pelo link.</p>
+            </div>
             <label className="block">
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Garantia</span>
               <textarea value={garantia} onChange={(e) => setGarantia(e.target.value)} rows={2} placeholder="Ex.: 90 dias no serviço" className={`${campo} py-3`} />

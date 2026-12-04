@@ -6,8 +6,9 @@ import { useState, useEffect, useCallback } from 'react'
 import { extrairTokenOrcamento } from '@/lib/orcamento/link'
 import { useParams } from 'next/navigation'
 import { CheckCircle2, Loader2, Package, Wrench, FileQuestion } from 'lucide-react'
-import { getOrcamentoPublico, aceitarOrcamentoPublico, getMarcaOrcamentoPublico } from '@/lib/supabase/pedidos'
+import { getOrcamentoPublico, aceitarOrcamentoPublico, getMarcaOrcamentoPublico, recusarOrcamentoPublico, registrarVisualizacaoOrcamento } from '@/lib/supabase/pedidos'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { dataLimite, estaVencido } from '@/lib/orcamento/situacao'
 import type { FiscalConfig, Pedido, PedidoItem } from '@/types'
 
 export default function OrcamentoPublicoPage() {
@@ -20,6 +21,9 @@ export default function OrcamentoPublicoPage() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [aceitando, setAceitando] = useState(false)
+  const [recusando, setRecusando] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [pedindoMotivo, setPedindoMotivo] = useState(false)
   const [marca, setMarca] = useState<{ nome?: string; logo_url?: string } | null>(null)
 
   const fetchTudo = useCallback(async () => {
@@ -43,6 +47,21 @@ export default function OrcamentoPublicoPage() {
   }, [token])
 
   useEffect(() => { fetchTudo() }, [fetchTudo])
+
+  // Avisa o dono que o cliente abriu o link (uma vez por abertura da página)
+  useEffect(() => { if (token) registrarVisualizacaoOrcamento(token).catch(() => {}) }, [token])
+
+  async function handleRecusar() {
+    if (!token) return
+    setRecusando(true)
+    try {
+      await recusarOrcamentoPublico(token, motivo)
+      setPedindoMotivo(false)
+      await fetchTudo()
+    } finally {
+      setRecusando(false)
+    }
+  }
 
   async function handleAceitar() {
     if (!token) return
@@ -298,15 +317,45 @@ export default function OrcamentoPublicoPage() {
                 ✓ Orçamento aceito em {formatDate(pedido.aceito_em)}
               </p>
             </div>
+          ) : pedido.recusado_em ? (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm font-semibold text-red-800">
+              Orçamento recusado em {formatDate(pedido.recusado_em)}. A empresa foi avisada.
+            </div>
+          ) : estaVencido(pedido) ? (
+            <div className="p-4 bg-gray-100 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700">
+              Este orçamento venceu em {formatDate(dataLimite(pedido) ?? '')}. Fale com a empresa para receber um novo.
+            </div>
           ) : (
-            <button
-              onClick={handleAceitar}
-              disabled={aceitando}
-              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold transition-colors flex items-center justify-center gap-2"
-            >
-              {aceitando ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              Aceitar Orçamento
-            </button>
+            <div className="space-y-2">
+              {dataLimite(pedido) && (
+                <p className="text-xs text-center text-gray-500">Válido até {formatDate(dataLimite(pedido) ?? '')}</p>
+              )}
+              <button
+                onClick={handleAceitar}
+                disabled={aceitando}
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold transition-colors flex items-center justify-center gap-2"
+              >
+                {aceitando ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                Aceitar Orçamento
+              </button>
+              {pedindoMotivo ? (
+                <div className="space-y-2">
+                  <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500}
+                    placeholder="Quer contar o motivo? (opcional)"
+                    className="w-full rounded-xl border border-gray-200 p-3 text-sm" />
+                  <div className="flex gap-2">
+                    <button onClick={() => setPedindoMotivo(false)} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700">Voltar</button>
+                    <button onClick={handleRecusar} disabled={recusando} className="flex-1 py-3 rounded-xl bg-red-600 disabled:opacity-60 text-white text-sm font-semibold">
+                      {recusando ? 'Enviando...' : 'Confirmar recusa'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button onClick={() => setPedindoMotivo(true)} className="w-full py-3 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">
+                  Recusar orçamento
+                </button>
+              )}
+            </div>
           )}
         </div>
 

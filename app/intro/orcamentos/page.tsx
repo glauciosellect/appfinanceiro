@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { createPedido, excluirPedido, getPedidos } from '@/lib/supabase/pedidos'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { ROTULO_SITUACAO, situacaoOrcamento } from '@/lib/orcamento/situacao'
 import type { Pedido } from '@/types'
 
 // Orçamentos do INTRO: lista pensada para o celular (cartões grandes, um toque para abrir,
@@ -24,10 +25,7 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
 ]
 
 function situacao(p: Pedido): { texto: string; classe: string } {
-  if (p.status === 'cancelado') return { texto: 'Cancelado', classe: 'bg-gray-100 text-gray-600' }
-  if (p.status === 'concluido') return { texto: 'Concluído', classe: 'bg-green-100 text-green-700' }
-  if (p.aceito_em) return { texto: 'Aceito pelo cliente', classe: 'bg-emerald-100 text-emerald-700' }
-  return { texto: 'Em aberto', classe: 'bg-amber-100 text-amber-700' }
+  return ROTULO_SITUACAO[situacaoOrcamento(p)]
 }
 
 export default function IntroOrcamentosPage() {
@@ -62,7 +60,7 @@ export default function IntroOrcamentosPage() {
     if (!userId || criando) return
     setCriando(true)
     try {
-      const p = await createPedido(userId)
+      const p = await createPedido(userId, { validade_dias: 15 })
       router.push(`/intro/orcamentos/${p.id}`)
     } catch {
       toast('Não consegui criar o orçamento', 'error')
@@ -84,7 +82,7 @@ export default function IntroOrcamentosPage() {
   const lista = useMemo(() => {
     const b = busca.trim().toLowerCase()
     return pedidos.filter((p) => {
-      if (filtro === 'abertos' && (p.status === 'concluido' || p.status === 'cancelado' || p.aceito_em)) return false
+      if (filtro === 'abertos' && ['concluido', 'cancelado', 'aceito', 'recusado', 'vencido'].includes(situacaoOrcamento(p))) return false
       if (filtro === 'aceitos' && !(p.aceito_em && p.status !== 'concluido' && p.status !== 'cancelado')) return false
       if (filtro === 'concluidos' && p.status !== 'concluido') return false
       if (!b) return true
@@ -93,6 +91,23 @@ export default function IntroOrcamentosPage() {
         || (p.titulo ?? '').toLowerCase().includes(b)
     })
   }, [pedidos, filtro, busca])
+
+  // Aviso ao dono: o que os clientes fizeram nos últimos 3 dias (aceitou, recusou, abriu o link)
+  const novidades = useMemo(() => {
+    const limite = new Date().getTime() - 3 * 24 * 3600 * 1000
+    const itens: { id: string; quando: number; texto: string }[] = []
+    for (const p of pedidos) {
+      if (p.status === 'cancelado') continue
+      const nome = p.clientes?.nome ?? 'Cliente'
+      const aceito = p.aceito_em ? Date.parse(p.aceito_em) : 0
+      const recusado = p.recusado_em ? Date.parse(p.recusado_em) : 0
+      const visto = p.visto_em ? Date.parse(p.visto_em) : 0
+      if (aceito > limite) itens.push({ id: p.id, quando: aceito, texto: `✅ ${nome} aceitou o orçamento Nº ${p.numero_sequencial}` })
+      else if (recusado > limite) itens.push({ id: p.id, quando: recusado, texto: `❌ ${nome} recusou o orçamento Nº ${p.numero_sequencial}${p.recusa_motivo ? `: “${p.recusa_motivo}”` : ''}` })
+      else if (visto > limite && !aceito && !recusado) itens.push({ id: p.id, quando: visto, texto: `👀 ${nome} abriu o orçamento Nº ${p.numero_sequencial}` })
+    }
+    return itens.sort((a, b) => b.quando - a.quando).slice(0, 5)
+  }, [pedidos])
 
   // Resumo do mês (relatório simples): quanto foi orçado, quanto o cliente aceitou e quanto ficou em aberto.
   const resumoMes = useMemo(() => {
@@ -104,8 +119,9 @@ export default function IntroOrcamentosPage() {
       if (p.status === 'cancelado') continue
       qtd += 1
       orcado += p.total
-      if (p.aceito_em || p.status === 'concluido') aceito += p.total
-      else aberto += p.total
+      const sit = situacaoOrcamento(p)
+      if (sit === 'aceito' || sit === 'concluido') aceito += p.total
+      else if (sit !== 'recusado' && sit !== 'vencido') aberto += p.total
     }
     return { orcado, aceito, aberto, qtd }
   }, [pedidos])
@@ -116,6 +132,17 @@ export default function IntroOrcamentosPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Orçamentos</h1>
         <p className="text-sm text-gray-500">Monte, envie pelo WhatsApp e veja quando o cliente aceita.</p>
       </div>
+
+      {novidades.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-900 p-3 space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Novidades dos clientes (últimos 3 dias)</p>
+          {novidades.map((n) => (
+            <button key={n.id} onClick={() => router.push(`/intro/orcamentos/${n.id}`)} className="block w-full text-left text-sm text-gray-800 dark:text-gray-100">
+              {n.texto}
+            </button>
+          ))}
+        </div>
+      )}
 
       {resumoMes.qtd > 0 && (
         <div className="grid grid-cols-3 gap-2 mb-4 text-center">
