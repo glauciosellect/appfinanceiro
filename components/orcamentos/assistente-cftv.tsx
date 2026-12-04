@@ -13,7 +13,7 @@ import {
 
 const CAMPO = 'w-full h-12 px-3 rounded-xl border border-gray-200 text-base dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100'
 
-function Campo({ rotulo, valor, onChange, sufixo }: { rotulo: string; valor: string; onChange: (v: string) => void; sufixo?: string }) {
+export function Campo({ rotulo, valor, onChange, sufixo }: { rotulo: string; valor: string; onChange: (v: string) => void; sufixo?: string }) {
   return (
     <label className="block">
       <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{rotulo}</span>
@@ -25,7 +25,7 @@ function Campo({ rotulo, valor, onChange, sufixo }: { rotulo: string; valor: str
   )
 }
 
-function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+export function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
       <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">{titulo}</h3>

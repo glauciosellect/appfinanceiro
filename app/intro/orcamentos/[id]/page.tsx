@@ -12,6 +12,7 @@ import {
 } from '@/lib/supabase/pedidos'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
+import { AssistenteEletrica } from '@/components/orcamentos/assistente-eletrica'
 import { AssistenteCftv } from '@/components/orcamentos/assistente-cftv'
 import { lerNumero, textoNumero } from '@/lib/orcamento/numero'
 import { useToast } from '@/components/ui/toast'
@@ -116,6 +117,7 @@ export default function IntroOrcamentoEditorPage() {
   const [folhaCliente, setFolhaCliente] = useState(false)
   const [folhaItem, setFolhaItem] = useState(false)
   const [folhaCalculo, setFolhaCalculo] = useState(false)
+  const [folhaEletrica, setFolhaEletrica] = useState(false)
   const [salvo, setSalvo] = useState<'salvo' | 'salvando' | 'erro'>('salvo')
   const [indo, setIndo] = useState(false)
 
@@ -323,6 +325,10 @@ export default function IntroOrcamentoEditorPage() {
           className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
           <Wand2 className="h-5 w-5" />Calcular CFTV/alarme (opcional)
         </button>
+        <button onClick={() => setFolhaEletrica(true)}
+          className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold flex items-center justify-center gap-2 active:bg-gray-200">
+          <Wand2 className="h-5 w-5" />Calcular elétrica (opcional)
+        </button>
       </section>
 
       {/* Mais detalhes */}
@@ -386,6 +392,7 @@ export default function IntroOrcamentoEditorPage() {
       </div>
 
       <EscolherCliente aberta={folhaCliente} userId={userId} onFechar={() => setFolhaCliente(false)} onEscolhido={escolherCliente} />
+      <AssistenteEletrica aberta={folhaEletrica} onFechar={() => setFolhaEletrica(false)} onAdicionarLinhas={adicionarLinhas} />
       <AssistenteCftv aberta={folhaCalculo} onFechar={() => setFolhaCalculo(false)} onAdicionarLinhas={adicionarLinhas} />
       <AdicionarItem aberta={folhaItem} userId={userId} onFechar={() => setFolhaItem(false)} onAdicionar={adicionarItem} />
     </div>
