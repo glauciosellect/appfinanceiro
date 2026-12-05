@@ -324,7 +324,7 @@ export default function IntroOrcamentoEditorPage() {
         aoAtualizar={(atualizado) => setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))} />
       <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
-      <ReciboCliente pedido={pedido} userId={userId} />
+      <ReciboCliente pedidoId={pedido.id} basePath="/intro" />
       <AgendarServico pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
 
       {/* Itens */}

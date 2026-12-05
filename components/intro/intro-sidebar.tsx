@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, X, Users, Building2, Package, PackagePlus, Boxes,
-  ShoppingCart, Wallet, FileText, TrendingDown, TrendingUp, BarChart3, Settings, FileCheck2, LifeBuoy, CalendarDays } from 'lucide-react'
+  ShoppingCart, Wallet, FileText, TrendingDown, TrendingUp, BarChart3, Settings, FileCheck2, LifeBuoy, CalendarDays, Receipt } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 import { useTutorialMenu } from '@/components/ajuda/tutorial-menu'
@@ -21,6 +21,7 @@ interface NavItem {
 const items: NavItem[] = [
   { href: '/intro',                label: 'Dashboard',             icon: LayoutDashboard },
   { href: '/intro/orcamentos',     label: 'Orçamentos',            icon: FileText },
+  { href: '/intro/recibos',       label: 'Recibos',               icon: Receipt },
   { href: '/intro/agenda',        label: 'Agenda de serviços',    icon: CalendarDays },
   { href: '/intro/pdv',            label: 'PDV',                   icon: ShoppingCart },
   { href: '/intro/caixa',          label: 'Caixa do dia',          icon: Wallet },
