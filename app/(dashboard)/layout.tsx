@@ -6,6 +6,7 @@ import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 import { SubscriptionGuard } from '@/components/subscription/subscription-guard'
 import { PaletaDeComandos } from '@/components/ajuda/paleta'
+import { SeletorPlano } from '@/components/vitalicio/seletor-plano'
 import { AvisoPagamento } from '@/components/subscription/aviso-pagamento'
 
 interface DashboardLayoutProps {
@@ -20,6 +21,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <SubscriptionGuard>
+      <SeletorPlano />
       <PaletaDeComandos versao="padrao" />
       {modoPdv ? (
         <div className="h-screen overflow-y-auto bg-gray-50 dark:bg-slate-950 p-4 lg:p-6">
