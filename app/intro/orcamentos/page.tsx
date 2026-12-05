@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, ChevronRight, FileText, Loader2, Plus, Search, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { createPedido, excluirPedido, getPedidos } from '@/lib/supabase/pedidos'
+import { sincronizarServico } from '@/lib/google/sincronizar-client'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { NovidadesClientes } from '@/components/orcamentos/novidades-clientes'
@@ -73,6 +74,7 @@ export default function IntroOrcamentosPage() {
     if (!confirm(`Excluir o orçamento ${p.numero_sequencial}${p.clientes?.nome ? ' de ' + p.clientes.nome : ''}?`)) return
     try {
       await excluirPedido(userId, p.id)
+      if (p.google_event_id) void sincronizarServico(p.id, '/intro')
       toast('Orçamento excluído', 'success')
       carregar()
     } catch {

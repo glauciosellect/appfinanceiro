@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarCheck, Loader2, Unplug } from 'lucide-react'
 import { useToast } from '@/components/ui/toast'
+import { sincronizarTodos } from '@/lib/google/sincronizar-client'
 
 interface Status { configurado: boolean; conectado: boolean; email?: string; precisaReconectar?: boolean }
 
@@ -34,6 +35,16 @@ export function GoogleAgendaCard({ volta }: { volta: '/agenda' | '/intro/agenda'
     } finally { setOcupado(false) }
   }
 
+  async function enviarTodos() {
+    setOcupado(true)
+    try {
+      const r = await sincronizarTodos(volta === '/agenda' ? '' : '/intro')
+      if (r.motivo === 'reconectar') toast('Reconecte o Google Agenda para sincronizar.', 'info')
+      else if (r.sincronizado) toast(`${r.ok ?? 0} serviço(s) enviados ao Google Agenda`, 'success')
+      else toast(`Enviei ${r.ok ?? 0}, mas ${r.falhas ?? 0} falharam. Tente de novo.`, 'error')
+    } finally { setOcupado(false) }
+  }
+
   if (!status) return null
   const caixa = 'rounded-2xl border p-3 flex items-center gap-3 text-sm'
   if (!status.configurado) {
@@ -52,6 +63,7 @@ export function GoogleAgendaCard({ volta }: { volta: '/agenda' | '/intro/agenda'
     <div className={`${caixa} border-emerald-200 bg-emerald-50 text-emerald-900`}>
       <CalendarCheck className="h-5 w-5 shrink-0" />
       <span className="flex-1 min-w-0 truncate">Google Agenda conectado: <b>{status.email}</b></span>
+      <button onClick={enviarTodos} disabled={ocupado} className="h-9 px-3 rounded-lg bg-emerald-600 text-white font-semibold shrink-0">Enviar agendados</button>
       <button onClick={desconectar} disabled={ocupado} className="h-9 px-3 rounded-lg text-red-700 font-semibold flex items-center gap-1 shrink-0">
         {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unplug className="h-4 w-4" />}Desconectar
       </button>
