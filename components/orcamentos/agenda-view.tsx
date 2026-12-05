@@ -50,6 +50,7 @@ export function AgendaView({ basePath }: { basePath: string }) {
                 <Link href={`${basePath}/${p.id}`} className="flex-1 min-w-0">
                   <p className="font-semibold truncate">{p.clientes?.nome ?? 'Cliente'} <span className="text-gray-400 font-normal">· {p.numero_sequencial}</span></p>
                   <p className={`text-sm ${COR[g]}`}>{new Date(p.servico_data + 'T00:00:00').toLocaleDateString('pt-BR')}{p.servico_hora ? ` às ${p.servico_hora}` : ''}</p>
+                  {p.responsavel_nome && <p className="text-xs text-gray-500">Responsável: {p.responsavel_nome}</p>}
                   {p.servico_local && <p className="text-xs text-gray-500 flex items-center gap-1 truncate"><MapPin className="h-3 w-3 shrink-0" />{p.servico_local}</p>}
                 </Link>
                 <button onClick={() => alternar(p)} aria-label={p.servico_concluido_em ? 'Reabrir' : 'Marcar como feito'}
