@@ -6,6 +6,7 @@ import { ModelosOficio } from '@/components/orcamentos/modelos-oficio'
 import { AssistenteCftv } from '@/components/orcamentos/assistente-cftv'
 import { AssistenteEletrica } from '@/components/orcamentos/assistente-eletrica'
 import { AssistenteAr } from '@/components/orcamentos/assistente-ar'
+import { ConfigPix } from '@/components/orcamentos/config-pix'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import type { NovoItem } from '@/components/orcamentos/adicionar-item'
 import type { Pedido } from '@/types'
@@ -47,6 +48,7 @@ export function FerramentasOrcamento({ pedido, userId, onAdicionarLinhas, onVali
         </div>
         <p className="text-xs text-gray-500 mt-1">Depois desse prazo o cliente não consegue mais aceitar pelo link.</p>
       </div>
+      <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={onPedido} />
       <ModelosOficio aberta={aberta === 'modelos'} onFechar={fechar} onAdicionarLinhas={onAdicionarLinhas} />
       <AssistenteCftv aberta={aberta === 'cftv'} onFechar={fechar} onAdicionarLinhas={onAdicionarLinhas} />

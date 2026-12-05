@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import {
   addItemPedido, getPedidoComItens, recalcularTotaisPedido, removeItemPedido, updateItemPedido, updatePedido,
 } from '@/lib/supabase/pedidos'
+import { ConfigPix } from '@/components/orcamentos/config-pix'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
@@ -314,6 +315,7 @@ export default function IntroOrcamentoEditorPage() {
         </label>
       </section>
 
+      <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
 
       {/* Itens */}
