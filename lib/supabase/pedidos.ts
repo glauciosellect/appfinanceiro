@@ -316,3 +316,22 @@ export async function aceitarOrcamentoAssinado(token: string, nome: string, assi
   const { error } = await supabase.rpc('aceitar_orcamento_assinado', { p_token: token, p_ip: '', p_assinatura: assinatura, p_nome: nome })
   if (error) throw error
 }
+
+// ---- Pix do orçamento (chave estática do dono; tabela orcamento_pix_config) ----
+export async function getConfigPix(userId: string): Promise<{ chave_pix: string; nome_recebedor: string; cidade: string } | null> {
+  const { data, error } = await createClient().from('orcamento_pix_config').select('chave_pix, nome_recebedor, cidade').eq('user_id', userId).maybeSingle()
+  if (error) return null
+  return data
+}
+
+export async function salvarConfigPix(userId: string, cfg: { chave_pix: string; nome_recebedor: string; cidade: string }): Promise<void> {
+  const { error } = await createClient().from('orcamento_pix_config').upsert({ user_id: userId, ...cfg, updated_at: new Date().toISOString() })
+  if (error) throw error
+}
+
+// Dados de Pix do dono do orçamento, pelo token do link. Null se não configurou (ou se a função ainda não existe).
+export async function getPixOrcamentoPublico(token: string): Promise<{ chave_pix: string; nome_recebedor: string; cidade: string } | null> {
+  const { data, error } = await createClient().rpc('get_orcamento_pix', { p_token: token })
+  if (error || !data) return null
+  return data as { chave_pix: string; nome_recebedor: string; cidade: string }
+}

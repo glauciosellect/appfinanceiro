@@ -6,8 +6,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { extrairTokenOrcamento } from '@/lib/orcamento/link'
 import { useParams } from 'next/navigation'
 import { CheckCircle2, Loader2, Package, Wrench, FileQuestion } from 'lucide-react'
-import { getOrcamentoPublico, aceitarOrcamentoAssinado, getMarcaOrcamentoPublico, recusarOrcamentoPublico, registrarVisualizacaoOrcamento } from '@/lib/supabase/pedidos'
+import { getOrcamentoPublico, aceitarOrcamentoAssinado, getMarcaOrcamentoPublico, recusarOrcamentoPublico, registrarVisualizacaoOrcamento, getPixOrcamentoPublico } from '@/lib/supabase/pedidos'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { PagarPix } from '@/components/orcamentos/pagar-pix'
+import type { ConfigPix } from '@/lib/orcamento/pix'
 import { AssinaturaPad } from '@/components/orcamentos/assinatura-pad'
 import { dataLimite, estaVencido } from '@/lib/orcamento/situacao'
 import type { FiscalConfig, Pedido, PedidoItem } from '@/types'
@@ -23,6 +25,7 @@ export default function OrcamentoPublicoPage() {
   const [notFound, setNotFound] = useState(false)
   const [aceitando, setAceitando] = useState(false)
   const [recusando, setRecusando] = useState(false)
+  const [configPix, setConfigPix] = useState<ConfigPix | null>(null)
   const [assinatura, setAssinatura] = useState<string | null>(null)
   const [nomeAssina, setNomeAssina] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -50,6 +53,8 @@ export default function OrcamentoPublicoPage() {
   }, [token])
 
   useEffect(() => { fetchTudo() }, [fetchTudo])
+
+  useEffect(() => { if (token) getPixOrcamentoPublico(token).then(setConfigPix).catch(() => {}) }, [token])
 
   // Avisa o dono que o cliente abriu o link (uma vez por abertura da página)
   useEffect(() => { if (token) registrarVisualizacaoOrcamento(token).catch(() => {}) }, [token])
@@ -310,6 +315,10 @@ export default function OrcamentoPublicoPage() {
                 </div>
               )}
             </div>
+          )}
+
+          {!pedido.recusado_em && pedido.status !== 'cancelado' && (
+            <PagarPix cfg={configPix} valor={pedido.total} numero={pedido.numero_sequencial} />
           )}
 
           {/* Aceite */}
