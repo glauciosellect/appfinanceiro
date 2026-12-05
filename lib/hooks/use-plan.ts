@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { lerVerComo } from '@/lib/vitalicio/ver-como'
 import { isPro, podeUsarPremium, ehEmailVitalicio, type Assinatura, type PlanoAssinatura } from '@/lib/supabase/assinatura'
 
 interface PlanState {
@@ -39,7 +40,9 @@ export function usePlan(): PlanState {
       }
 
       if (ehEmailVitalicio(data.user.email)) {
-        setState(ESTADO_VITALICIO)
+        // "Ver como PRO": mesmo app, sem os módulos PREMIUM (só no navegador).
+        const ver = lerVerComo(data.user.email)
+        setState(ver === 'pro' ? { ...ESTADO_VITALICIO, isPremium: false, plano: 'pro' } : ESTADO_VITALICIO)
         return
       }
 
