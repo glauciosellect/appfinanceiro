@@ -220,7 +220,7 @@ export default function NFSeVisualizarPage() {
       )}
 
       {/* Documento NFS-e */}
-      <div className="bg-white text-black border-2 border-gray-700 text-[11px]" id="nfse-doc">
+      <div className="doc-papel bg-white text-gray-900 border-2 border-gray-700 text-[11px]" id="nfse-doc">
 
         {/* Cabeçalho */}
         <div className="grid grid-cols-[1fr_180px] border-b-2 border-gray-700">

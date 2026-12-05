@@ -90,7 +90,7 @@ export default function FechamentoCaixaPdfPage() {
       </div>
 
       {/* Documento */}
-      <div className="bg-white text-black border-2 border-gray-700 text-[11px]">
+      <div className="doc-papel bg-white text-gray-900 border-2 border-gray-700 text-[11px]">
 
         {/* Cabeçalho */}
         <div className="border-b-2 border-gray-700 p-3">

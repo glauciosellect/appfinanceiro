@@ -24,7 +24,13 @@ export async function gerarPdfDeElemento(elementId: string, nomeArquivo: string)
   // windowWidth fixo: o documento é capturado sempre no layout de tela larga (breakpoints sm/md),
   // mesmo que o PDF seja gerado de uma janela estreita ou do celular. Sem isso o cabeçalho saía
   // espremido e cortado à direita.
-  const opcoes = { scale: 2, backgroundColor: '#ffffff', windowWidth: 1100 }
+  // onclone: o PDF é papel, então sai sempre claro, mesmo com o tema escuro ligado na tela.
+  const opcoes = {
+    scale: 2,
+    backgroundColor: '#ffffff',
+    windowWidth: 1100,
+    onclone: (doc: Document) => { doc.documentElement.classList.remove('dark') },
+  }
 
   let canvas: HTMLCanvasElement
   try {
