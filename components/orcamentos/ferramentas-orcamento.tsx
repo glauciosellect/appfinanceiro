@@ -6,6 +6,7 @@ import { ModelosOficio } from '@/components/orcamentos/modelos-oficio'
 import { AssistenteCftv } from '@/components/orcamentos/assistente-cftv'
 import { AssistenteEletrica } from '@/components/orcamentos/assistente-eletrica'
 import { AssistenteAr } from '@/components/orcamentos/assistente-ar'
+import { LerProjetoPdf } from '@/components/orcamentos/ler-projeto-pdf'
 import { AssistenteOficios } from '@/components/orcamentos/assistente-oficios'
 import { ConfigPix } from '@/components/orcamentos/config-pix'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
@@ -37,6 +38,7 @@ export function FerramentasOrcamento({ pedido, userId, onAdicionarLinhas, onVali
         <button onClick={() => setAberta('eletrica')} className={botao}><Wand2 className="h-4 w-4" />Calcular elétrica</button>
         <button onClick={() => setAberta('ar')} className={botao}><Wand2 className="h-4 w-4" />Calcular ar-condicionado</button>
         <button onClick={() => setAberta('oficios')} className={botao}><Wand2 className="h-4 w-4" />Calcular por área (pintura, gesso, alvenaria, serralheria)</button>
+        <LerProjetoPdf userId={userId} onAdicionarLinhas={onAdicionarLinhas} />
       </div>
       <div>
         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Validade do orçamento</span>
