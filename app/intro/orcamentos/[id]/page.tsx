@@ -325,7 +325,7 @@ export default function IntroOrcamentoEditorPage() {
       <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
       <ReciboCliente pedidoId={pedido.id} basePath="/intro" />
-      <AgendarServico pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
+      <AgendarServico base="/intro" pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
 
       {/* Itens */}
       <section className="space-y-3">

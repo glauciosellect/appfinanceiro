@@ -10,6 +10,7 @@ import { getPedidos, getContadorPorStatus, createPedido, excluirPedido } from '@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { sincronizarServico } from '@/lib/google/sincronizar-client'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { NovidadesClientes } from '@/components/orcamentos/novidades-clientes'
@@ -85,6 +86,7 @@ export default function OrcamentosPage() {
     if (!confirm(`Excluir o orçamento ${p.numero_sequencial}${p.clientes?.nome ? ' de ' + p.clientes.nome : ''}? Esta ação não pode ser desfeita.`)) return
     try {
       await excluirPedido(userId, p.id)
+      if (p.google_event_id) void sincronizarServico(p.id, '')
       _toast('Orçamento excluído', 'success')
       fetchTudo()
     } catch {

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { concluirServico, getServicosAgendados } from '@/lib/supabase/pedidos'
 import { grupoServico, ROTULO_GRUPO, type GrupoAgenda } from '@/lib/orcamento/agenda'
 import { useToast } from '@/components/ui/toast'
+import { sincronizarServico } from '@/lib/google/sincronizar-client'
 import { GoogleAgendaCard } from '@/components/orcamentos/google-agenda-card'
 import type { Pedido } from '@/types'
 
@@ -30,7 +31,7 @@ export function AgendaView({ basePath }: { basePath: string }) {
   useEffect(() => { carregar() }, [carregar])
 
   async function alternar(p: Pedido) {
-    try { await concluirServico(userId, p.id, !p.servico_concluido_em); await carregar() }
+    try { await concluirServico(userId, p.id, !p.servico_concluido_em); await carregar(); void sincronizarServico(p.id, basePath === '/orcamentos' ? '' : '/intro') }
     catch { toast('Não consegui atualizar', 'error') }
   }
 

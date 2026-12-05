@@ -594,6 +594,7 @@ export interface Pedido {
   servico_concluido_em?: string | null
   responsavel_id?: string | null
   responsavel_nome?: string | null
+  google_event_id?: string | null
 }
 
 export interface PedidoItem {

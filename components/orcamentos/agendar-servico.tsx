@@ -5,6 +5,7 @@ import { CalendarDays, ClipboardList } from 'lucide-react'
 import { agendarServico, criarMembroEquipe, getEquipe } from '@/lib/supabase/pedidos'
 import { getIntroConfig } from '@/lib/intro/config'
 import { getPerfilEmpresa } from '@/lib/supabase/perfil-empresa'
+import { sincronizarServico } from '@/lib/google/sincronizar-client'
 import { useToast } from '@/components/ui/toast'
 import type { EquipeMembro, Pedido, PedidoItem } from '@/types'
 
@@ -17,7 +18,8 @@ function enderecoCliente(p: Pedido): string {
 }
 
 // Agenda o serviço do orçamento e gera a Ordem de Serviço (sem preços, para a equipe de campo).
-export function AgendarServico({ pedido, itens, userId, aoSalvar }: {
+export function AgendarServico({ pedido, itens, userId, base, aoSalvar }: {
+  base: '' | '/intro'
   pedido: Pedido
   itens: PedidoItem[]
   userId: string
@@ -49,7 +51,11 @@ export function AgendarServico({ pedido, itens, userId, aoSalvar }: {
     setSalvando(true)
     try {
       aoSalvar(await agendarServico(userId, pedido.id, { servico_data: data, servico_hora: hora, servico_local: local, servico_obs: obs, responsavel_id: respId || null, responsavel_nome: respNome || null }))
-      toast('Serviço agendado', 'success')
+      const g = await sincronizarServico(pedido.id, base)
+      if (g.sincronizado) toast('Serviço agendado e enviado ao Google Agenda', 'success')
+      else if (g.motivo === 'reconectar') toast('Serviço agendado. Reconecte o Google Agenda na tela Agenda para sincronizar.', 'info')
+      else if (g.motivo === 'erro' || (g.falhas ?? 0) > 0) toast('Serviço agendado, mas não consegui enviar ao Google Agenda.', 'error')
+      else toast('Serviço agendado', 'success')
     } catch {
       toast('Não consegui salvar. O SQL da agenda já foi rodado no banco?', 'error')
     } finally {
