@@ -31,13 +31,15 @@ import type { Cliente, Pedido, PedidoItem, TipoDesconto } from '@/types'
 
 function LinhaItem({ item, onMudar, onRemover }: {
   item: PedidoItem
-  onMudar: (id: string, campos: { quantidade?: number; preco_unitario?: number }) => void
+  onMudar: (id: string, campos: { quantidade?: number; preco_unitario?: number; nome_item?: string; desconto_valor?: number }) => void
   onRemover: (id: string) => void
 }) {
   const [qtd, setQtd] = useState(textoNumero(item.quantidade))
   const [preco, setPreco] = useState(textoNumero(item.preco_unitario))
+  const [nome, setNome] = useState(item.nome_item)
+  const [desc, setDesc] = useState(item.desconto_valor ? textoNumero(item.desconto_valor) : '')
 
-  useEffect(() => { setQtd(textoNumero(item.quantidade)); setPreco(textoNumero(item.preco_unitario)) }, [item.quantidade, item.preco_unitario])
+  useEffect(() => { setQtd(textoNumero(item.quantidade)); setPreco(textoNumero(item.preco_unitario)); setNome(item.nome_item); setDesc(item.desconto_valor ? textoNumero(item.desconto_valor) : '') }, [item.quantidade, item.preco_unitario, item.nome_item, item.desconto_valor])
 
   function confirmarQtd(texto: string) {
     const n = lerNumero(texto)
@@ -54,6 +56,16 @@ function LinhaItem({ item, onMudar, onRemover }: {
     if (n !== item.preco_unitario) onMudar(item.id, { preco_unitario: n })
   }
 
+  function confirmarNome(texto: string) {
+    const t = texto.trim()
+    if (!t) { setNome(item.nome_item); return }
+    if (t !== item.nome_item) onMudar(item.id, { nome_item: t })
+  }
+  function confirmarDesc(texto: string) {
+    const n = Math.min(100, Math.max(0, lerNumero(texto)))
+    if (n !== (item.desconto_valor ?? 0)) onMudar(item.id, { desconto_valor: n })
+  }
+
   const Icone = item.tipo === 'servico' ? Wrench : Package
   return (
     <li className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl p-3 space-y-3">
@@ -61,7 +73,7 @@ function LinhaItem({ item, onMudar, onRemover }: {
         <span className={`mt-0.5 h-8 w-8 shrink-0 rounded-full flex items-center justify-center ${item.tipo === 'servico' ? 'bg-purple-50 text-purple-600' : 'bg-blue-50 text-blue-600'}`}>
           <Icone className="h-4 w-4" />
         </span>
-        <p className="flex-1 font-medium text-gray-900 dark:text-gray-100 leading-snug">{item.nome_item}</p>
+        <input value={nome} onChange={(e) => setNome(e.target.value)} onBlur={(e) => confirmarNome(e.target.value)} aria-label="Nome do item" className="flex-1 min-w-0 h-10 px-2 rounded-lg border border-transparent focus:border-gray-300 font-medium text-base text-gray-900 dark:text-gray-100 bg-transparent" />
         <button onClick={() => onRemover(item.id)} aria-label="Remover item" className="h-10 w-10 -mr-1 -mt-1 flex items-center justify-center rounded-lg text-gray-400 active:text-red-500">
           <Trash2 className="h-5 w-5" />
         </button>
@@ -92,6 +104,11 @@ function LinhaItem({ item, onMudar, onRemover }: {
             placeholder="0,00"
             className="h-12 w-full px-3 rounded-xl border border-gray-200 dark:border-gray-600 text-base bg-white dark:bg-gray-800 dark:text-gray-100"
           />
+        </label>
+        <label className="w-20 shrink-0">
+          <span className="block text-xs text-gray-500 mb-1">Desc. %</span>
+          <input value={desc} onChange={(e) => setDesc(e.target.value)} onBlur={(e) => confirmarDesc(e.target.value)} inputMode="decimal" placeholder="0"
+            className="h-12 w-full px-2 text-center rounded-xl border border-gray-200 dark:border-gray-600 text-base bg-white dark:bg-gray-800 dark:text-gray-100" />
         </label>
       </div>
       <p className="text-right text-sm text-gray-500">
@@ -235,7 +252,7 @@ export default function IntroOrcamentoEditorPage() {
     for (const n of novos) await adicionarItem(n)
   }
 
-  async function mudarItem(id: string, campos: { quantidade?: number; preco_unitario?: number }) {
+  async function mudarItem(id: string, campos: { quantidade?: number; preco_unitario?: number; nome_item?: string; desconto_valor?: number }) {
     try {
       const atualizado = await updateItemPedido(userId, id, campos)
       setItens((prev) => prev.map((i) => (i.id === id ? atualizado : i)))
