@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { NovidadesClientes } from '@/components/orcamentos/novidades-clientes'
+import { ROTULO_SITUACAO, situacaoOrcamento } from '@/lib/orcamento/situacao'
 import type { Pedido, StatusPedido } from '@/types'
 
 const STATUS_CONFIG: Record<StatusPedido, { label: string; color: string; bg: string }> = {
@@ -113,6 +115,8 @@ export default function OrcamentosPage() {
         </Button>
       </div>
 
+      <NovidadesClientes pedidos={pedidos} aoAbrir={(id) => router.push(`/orcamentos/${id}`)} />
+
       <div className="flex flex-wrap items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
         <button
           onClick={() => setFiltroStatus('todos')}
@@ -188,6 +192,11 @@ export default function OrcamentosPage() {
                           {p.aceito_em && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-green-700 bg-green-50">
                               ✓ Aceito em {formatDate(p.aceito_em)}
+                            </span>
+                          )}
+                          {(['recusado', 'vencido', 'visto'] as const).includes(situacaoOrcamento(p) as 'recusado' | 'vencido' | 'visto') && (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${ROTULO_SITUACAO[situacaoOrcamento(p)].classe}`}>
+                              {ROTULO_SITUACAO[situacaoOrcamento(p)].texto}
                             </span>
                           )}
                         </div>
