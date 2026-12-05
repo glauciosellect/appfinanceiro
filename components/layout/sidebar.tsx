@@ -67,6 +67,7 @@ const navSections: NavSection[] = [
     title: 'VENDAS',
     items: [
       { href: '/orcamentos', label: 'Orçamentos', icon: FileText },
+      { href: '/recibos',    label: 'Recibos',    icon: Receipt },
       { href: '/agenda',     label: 'Agenda de serviços', icon: CalendarDays },
       { href: '/produtos',   label: 'Produtos',   icon: Package },
       { href: '/servicos',   label: 'Serviços',   icon: Wrench },

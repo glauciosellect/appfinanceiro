@@ -394,7 +394,7 @@ export default function OrcamentoDetalhePage() {
         </CardContent>
       </Card>
 
-      <ReciboCliente pedido={pedido} userId={userId} />
+      <ReciboCliente pedidoId={pedido.id} basePath="" />
       <AgendarServico pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
       <MargemOrcamento itens={itens} userId={userId} descontoGeralPct={descontoTipo === 'percentual' ? descontoValor : 0}
         aoAtualizar={(atualizado) => setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))} />
