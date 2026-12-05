@@ -18,6 +18,7 @@ import {
 import { getClientes } from '@/lib/supabase/clientes'
 import { getProdutosFiscaisParaCatalogo } from '@/lib/supabase/produtos'
 import { getServicos } from '@/lib/supabase/servicos'
+import { MargemOrcamento } from '@/components/orcamentos/margem-orcamento'
 import { FerramentasOrcamento } from '@/components/orcamentos/ferramentas-orcamento'
 import type { NovoItem } from '@/components/orcamentos/adicionar-item'
 import { NovoClienteDialog, NovoServicoDialog } from '@/components/orcamentos/cadastro-rapido'
@@ -390,6 +391,9 @@ export default function OrcamentoDetalhePage() {
           </div>
         </CardContent>
       </Card>
+
+      <MargemOrcamento itens={itens} userId={userId} descontoGeralPct={descontoTipo === 'percentual' ? descontoValor : 0}
+        aoAtualizar={(atualizado) => setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))} />
 
       <Card>
         <CardHeader><CardTitle>Ferramentas, validade e cobrança</CardTitle></CardHeader>
