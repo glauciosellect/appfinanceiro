@@ -12,6 +12,7 @@ import {
 } from '@/lib/supabase/pedidos'
 import { ConfigPix } from '@/components/orcamentos/config-pix'
 import { MargemOrcamento } from '@/components/orcamentos/margem-orcamento'
+import { AgendarServico } from '@/components/orcamentos/agendar-servico'
 import { ReciboCliente } from '@/components/orcamentos/recibo-cliente'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
@@ -322,6 +323,7 @@ export default function IntroOrcamentoEditorPage() {
       <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
       <ReciboCliente pedido={pedido} userId={userId} />
+      <AgendarServico pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
 
       {/* Itens */}
       <section className="space-y-3">

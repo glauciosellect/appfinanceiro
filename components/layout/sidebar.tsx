@@ -25,8 +25,7 @@ import {
   Truck,
   GraduationCap,
   Wallet,
-  LifeBuoy,
-} from 'lucide-react'
+  LifeBuoy, CalendarDays } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 import { usePlan } from '@/lib/hooks/use-plan'
@@ -68,6 +67,7 @@ const navSections: NavSection[] = [
     title: 'VENDAS',
     items: [
       { href: '/orcamentos', label: 'Orçamentos', icon: FileText },
+      { href: '/agenda',     label: 'Agenda de serviços', icon: CalendarDays },
       { href: '/produtos',   label: 'Produtos',   icon: Package },
       { href: '/servicos',   label: 'Serviços',   icon: Wrench },
       { href: '/estoque',    label: 'Estoque',    icon: Package },
