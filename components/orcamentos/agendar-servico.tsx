@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, ClipboardList } from 'lucide-react'
-import { agendarServico } from '@/lib/supabase/pedidos'
+import { agendarServico, criarMembroEquipe, getEquipe } from '@/lib/supabase/pedidos'
 import { getIntroConfig } from '@/lib/intro/config'
 import { getPerfilEmpresa } from '@/lib/supabase/perfil-empresa'
 import { useToast } from '@/components/ui/toast'
-import type { Pedido, PedidoItem } from '@/types'
+import type { EquipeMembro, Pedido, PedidoItem } from '@/types'
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 
@@ -29,11 +29,26 @@ export function AgendarServico({ pedido, itens, userId, aoSalvar }: {
   const [local, setLocal] = useState(pedido.servico_local ?? enderecoCliente(pedido))
   const [obs, setObs] = useState(pedido.servico_obs ?? '')
   const [salvando, setSalvando] = useState(false)
+  const [equipe, setEquipe] = useState<EquipeMembro[]>([])
+  const [respId, setRespId] = useState(pedido.responsavel_id ?? '')
+  const [novoNome, setNovoNome] = useState('')
+  useEffect(() => { getEquipe(userId).then(setEquipe).catch(() => {}) }, [userId])
+  const respNome = equipe.find((m) => m.id === respId)?.nome ?? pedido.responsavel_nome ?? ''
+
+  async function adicionarPessoa() {
+    if (!novoNome.trim()) return
+    try {
+      const m = await criarMembroEquipe(userId, novoNome)
+      setEquipe((p) => [...p, m]); setRespId(m.id); setNovoNome('')
+    } catch {
+      toast('Não consegui cadastrar. O SQL da equipe já foi rodado no banco?', 'error')
+    }
+  }
 
   async function salvar() {
     setSalvando(true)
     try {
-      aoSalvar(await agendarServico(userId, pedido.id, { servico_data: data, servico_hora: hora, servico_local: local, servico_obs: obs }))
+      aoSalvar(await agendarServico(userId, pedido.id, { servico_data: data, servico_hora: hora, servico_local: local, servico_obs: obs, responsavel_id: respId || null, responsavel_nome: respNome || null }))
       toast('Serviço agendado', 'success')
     } catch {
       toast('Não consegui salvar. O SQL da agenda já foi rodado no banco?', 'error')
@@ -55,7 +70,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #
 .lin{margin-top:40px;display:flex;gap:40px}.lin div{flex:1;border-top:1px solid #333;text-align:center;padding-top:4px;font-size:12px}p{margin:4px 0}</style></head><body><div class="box">
 <h1>ORDEM DE SERVIÇO</h1><p style="text-align:center;color:#555">Nº ${esc(pedido.numero_sequencial)}${emitente ? ' · ' + esc(emitente) : ''}</p>
 <p><b>Cliente:</b> ${esc(pedido.clientes?.nome ?? '')}${pedido.clientes?.telefone ? ' · ' + esc(pedido.clientes.telefone) : ''}</p>
-<p><b>Local:</b> ${esc(local || 'a informar')}</p><p><b>Data:</b> ${esc(dataBR)}${hora ? ' às ' + esc(hora) : ''}</p>
+<p><b>Local:</b> ${esc(local || 'a informar')}</p>${respNome ? `<p><b>Responsável:</b> ${esc(respNome)}</p>` : ''}<p><b>Data:</b> ${esc(dataBR)}${hora ? ' às ' + esc(hora) : ''}</p>
 ${pedido.titulo ? `<p><b>Serviço:</b> ${esc(pedido.titulo)}</p>` : ''}${obs ? `<p><b>Observações:</b> ${esc(obs)}</p>` : ''}
 <table><thead><tr><th>Item / material</th><th style="text-align:right">Qtd</th><th class="chk">OK</th></tr></thead><tbody>${linhas}</tbody></table>
 <p><b>Anotações do serviço:</b></p><div style="height:90px;border:1px solid #888"></div>
@@ -72,6 +87,19 @@ ${pedido.titulo ? `<p><b>Serviço:</b> ${esc(pedido.titulo)}</p>` : ''}${obs ? `
         <label className="block text-sm">Hora<input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={campo} /></label>
       </div>
       <label className="block text-sm">Local do serviço<input value={local} onChange={(e) => setLocal(e.target.value)} className={campo} /></label>
+      <div className="text-sm">
+        <span>Responsável pelo serviço</span>
+        <div className="flex gap-2">
+          <select value={respId} onChange={(e) => setRespId(e.target.value)} className={campo}>
+            <option value="">Sem responsável</option>
+            {equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+        </div>
+        <div className="mt-2 flex gap-2">
+          <input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Nova pessoa da equipe" className="h-11 flex-1 rounded-xl border border-gray-300 dark:border-gray-600 px-3 bg-white dark:bg-gray-800 dark:text-gray-100" />
+          <button onClick={adicionarPessoa} disabled={!novoNome.trim()} className="h-11 px-4 rounded-xl bg-gray-100 dark:bg-gray-700 font-semibold disabled:opacity-50">Adicionar</button>
+        </div>
+      </div>
       <label className="block text-sm">Observações<input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: levar escada, portão azul" className={campo} /></label>
       <div className="flex gap-2">
         <button onClick={salvar} disabled={salvando || !data} className="flex-1 h-12 rounded-2xl bg-emerald-600 text-white font-bold disabled:opacity-50">{salvando ? 'Salvando…' : 'Salvar na agenda'}</button>

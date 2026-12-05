@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/client'
-import type { FiscalConfig, Pedido, PedidoFormData, PedidoItem, PedidoItemFormData, StatusPedido } from '@/types'
+import type { EquipeMembro, FiscalConfig, Pedido, PedidoFormData, PedidoItem, PedidoItemFormData, StatusPedido } from '@/types'
 
 export async function getPedidos(
   userId: string,
@@ -341,6 +341,8 @@ export interface AgendaServico {
   servico_hora: string | null
   servico_local: string | null
   servico_obs: string | null
+  responsavel_id?: string | null
+  responsavel_nome?: string | null
 }
 
 export async function agendarServico(userId: string, pedidoId: string, a: AgendaServico): Promise<Pedido> {
@@ -351,6 +353,8 @@ export async function agendarServico(userId: string, pedidoId: string, a: Agenda
       servico_hora: a.servico_hora || null,
       servico_local: a.servico_local || null,
       servico_obs: a.servico_obs || null,
+      responsavel_id: a.responsavel_id ?? null,
+      responsavel_nome: a.responsavel_nome ?? null,
       servico_concluido_em: null,
     })
     .eq('id', pedidoId)
@@ -382,4 +386,21 @@ export async function getServicosAgendados(userId: string): Promise<Pedido[]> {
     .order('servico_data', { ascending: true })
   if (error) throw error
   return (data ?? []) as Pedido[]
+}
+
+export async function getEquipe(userId: string): Promise<EquipeMembro[]> {
+  const { data, error } = await createClient().from('equipe_membros').select('*').eq('user_id', userId).eq('ativo', true).order('nome')
+  if (error) throw error
+  return (data ?? []) as EquipeMembro[]
+}
+
+export async function criarMembroEquipe(userId: string, nome: string, telefone = ''): Promise<EquipeMembro> {
+  const { data, error } = await createClient().from('equipe_membros').insert({ user_id: userId, nome: nome.trim(), telefone }).select().single()
+  if (error) throw error
+  return data as EquipeMembro
+}
+
+export async function removerMembroEquipe(userId: string, id: string): Promise<void> {
+  const { error } = await createClient().from('equipe_membros').update({ ativo: false }).eq('id', id).eq('user_id', userId)
+  if (error) throw error
 }

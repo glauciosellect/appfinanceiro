@@ -592,6 +592,8 @@ export interface Pedido {
   servico_local?: string | null
   servico_obs?: string | null
   servico_concluido_em?: string | null
+  responsavel_id?: string | null
+  responsavel_nome?: string | null
 }
 
 export interface PedidoItem {
@@ -738,4 +740,12 @@ export interface CaixaMovimentacao {
   criado_por?: string
   criado_em: string
   estorno_de_id?: string
+}
+
+export interface EquipeMembro {
+  id: string
+  user_id: string
+  nome: string
+  telefone: string
+  ativo: boolean
 }
