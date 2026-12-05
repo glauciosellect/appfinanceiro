@@ -18,6 +18,8 @@ import {
 import { getClientes } from '@/lib/supabase/clientes'
 import { getProdutosFiscaisParaCatalogo } from '@/lib/supabase/produtos'
 import { getServicos } from '@/lib/supabase/servicos'
+import { FerramentasOrcamento } from '@/components/orcamentos/ferramentas-orcamento'
+import type { NovoItem } from '@/components/orcamentos/adicionar-item'
 import { NovoClienteDialog, NovoServicoDialog } from '@/components/orcamentos/cadastro-rapido'
 import { ProdutoFormDialog } from '@/components/intro/produto-form'
 import { COLUNAS_PRODUTO, type ProdutoIntro } from '@/lib/intro/produtos'
@@ -219,6 +221,27 @@ export default function OrcamentoDetalhePage() {
     }
   }
 
+  async function adicionarLinhas(novos: NovoItem[]) {
+    if (!pedido) return
+    for (const n of novos) {
+      const novo = await addItemPedido(userId, pedido.id, {
+        tipo: n.tipo, item_id: n.item_id, nome_item: n.nome, quantidade: n.quantidade,
+        preco_unitario: n.preco, desconto_tipo: 'percentual', desconto_valor: 0,
+      })
+      setItens((prev) => [...prev, novo])
+    }
+    setPedido(await recalcularTotaisPedido(userId, pedido.id))
+  }
+
+  async function mudarValidade(dias: number | null) {
+    if (!pedido) return
+    try {
+      setPedido(await updatePedido(userId, pedido.id, { validade_dias: dias }))
+    } catch {
+      _toast('Erro ao salvar a validade', 'error')
+    }
+  }
+
   async function handleAdicionarItem(item: ItemCatalogo) {
     if (!pedido) return
     try {
@@ -365,6 +388,13 @@ export default function OrcamentoDetalhePage() {
               </datalist>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Ferramentas, validade e cobrança</CardTitle></CardHeader>
+        <CardContent>
+          <FerramentasOrcamento pedido={pedido} userId={userId} onAdicionarLinhas={adicionarLinhas} onValidade={mudarValidade} onPedido={setPedido} />
         </CardContent>
       </Card>
 

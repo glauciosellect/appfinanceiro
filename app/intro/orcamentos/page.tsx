@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { createPedido, excluirPedido, getPedidos } from '@/lib/supabase/pedidos'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { NovidadesClientes } from '@/components/orcamentos/novidades-clientes'
 import { ROTULO_SITUACAO, situacaoOrcamento } from '@/lib/orcamento/situacao'
 import type { Pedido } from '@/types'
 
@@ -92,23 +93,6 @@ export default function IntroOrcamentosPage() {
     })
   }, [pedidos, filtro, busca])
 
-  // Aviso ao dono: o que os clientes fizeram nos últimos 3 dias (aceitou, recusou, abriu o link)
-  const novidades = useMemo(() => {
-    const limite = new Date().getTime() - 3 * 24 * 3600 * 1000
-    const itens: { id: string; quando: number; texto: string }[] = []
-    for (const p of pedidos) {
-      if (p.status === 'cancelado') continue
-      const nome = p.clientes?.nome ?? 'Cliente'
-      const aceito = p.aceito_em ? Date.parse(p.aceito_em) : 0
-      const recusado = p.recusado_em ? Date.parse(p.recusado_em) : 0
-      const visto = p.visto_em ? Date.parse(p.visto_em) : 0
-      if (aceito > limite) itens.push({ id: p.id, quando: aceito, texto: `✅ ${nome} aceitou o orçamento Nº ${p.numero_sequencial}` })
-      else if (recusado > limite) itens.push({ id: p.id, quando: recusado, texto: `❌ ${nome} recusou o orçamento Nº ${p.numero_sequencial}${p.recusa_motivo ? `: “${p.recusa_motivo}”` : ''}` })
-      else if (visto > limite && !aceito && !recusado) itens.push({ id: p.id, quando: visto, texto: `👀 ${nome} abriu o orçamento Nº ${p.numero_sequencial}` })
-    }
-    return itens.sort((a, b) => b.quando - a.quando).slice(0, 5)
-  }, [pedidos])
-
   // Resumo do mês (relatório simples): quanto foi orçado, quanto o cliente aceitou e quanto ficou em aberto.
   const resumoMes = useMemo(() => {
     const agora = new Date()
@@ -133,16 +117,7 @@ export default function IntroOrcamentosPage() {
         <p className="text-sm text-gray-500">Monte, envie pelo WhatsApp e veja quando o cliente aceita.</p>
       </div>
 
-      {novidades.length > 0 && (
-        <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-900 p-3 space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Novidades dos clientes (últimos 3 dias)</p>
-          {novidades.map((n) => (
-            <button key={n.id} onClick={() => router.push(`/intro/orcamentos/${n.id}`)} className="block w-full text-left text-sm text-gray-800 dark:text-gray-100">
-              {n.texto}
-            </button>
-          ))}
-        </div>
-      )}
+      <NovidadesClientes pedidos={pedidos} aoAbrir={(id) => router.push(`/intro/orcamentos/${id}`)} />
 
       {resumoMes.qtd > 0 && (
         <div className="grid grid-cols-3 gap-2 mb-4 text-center">
