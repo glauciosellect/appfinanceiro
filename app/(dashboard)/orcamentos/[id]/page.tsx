@@ -265,9 +265,11 @@ export default function OrcamentoDetalhePage() {
     }
   }
 
-  async function handleAtualizarItem(item: PedidoItem, campo: 'quantidade' | 'desconto_valor', valor: number) {
+  async function handleAtualizarItem(item: PedidoItem, campo: 'quantidade' | 'desconto_valor' | 'preco_unitario' | 'nome_item', valor: number | string) {
+    if (campo === 'nome_item' && !String(valor).trim()) return
+    if (item[campo] === valor) return
     try {
-      const atualizado = await updateItemPedido(userId, item.id, { [campo]: valor })
+      const atualizado = await updateItemPedido(userId, item.id, { [campo]: typeof valor === 'string' ? valor.trim() : valor })
       setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))
       if (pedido) {
         const pedidoAtualizado = await recalcularTotaisPedido(userId, pedido.id)
@@ -503,16 +505,16 @@ export default function OrcamentoDetalhePage() {
                         <td className="px-2 py-2">
                           <div className="flex items-center gap-2">
                             <Wrench className="h-4 w-4 text-purple-500" />
-                            <span className="font-medium text-gray-900">{item.nome_item}</span>
+                            <Input defaultValue={item.nome_item} aria-label="Nome do item" className="h-8 font-medium" onBlur={(e) => handleAtualizarItem(item, 'nome_item', e.target.value)} />
                           </div>
                         </td>
                         <td className="px-2 py-2">
                           <Input
-                            type="number" min="1" step="1" defaultValue={item.quantidade} className="h-8 text-center"
-                            onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || 1)}
+                            type="number" min="0.01" step="0.01" defaultValue={item.quantidade} className="h-8 text-center"
+                            onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || item.quantidade)}
                           />
                         </td>
-                        <td className="px-2 py-2 text-right text-gray-500">{formatCurrency(item.preco_unitario)}</td>
+                        <td className="px-2 py-2"><Input type="number" min="0" step="0.01" defaultValue={item.preco_unitario} aria-label="Valor unitário" className="h-8 text-right" onBlur={(e) => handleAtualizarItem(item, 'preco_unitario', Number(e.target.value) || 0)} /></td>
                         <td className="px-2 py-2">
                           <Input
                             type="number" min="0" step="0.01" defaultValue={item.desconto_valor} className="h-8 text-right"
@@ -544,7 +546,7 @@ export default function OrcamentoDetalhePage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
                         <Wrench className="h-4 w-4 text-purple-500 shrink-0 mt-0.5" />
-                        <span className="font-medium text-gray-900 break-words">{item.nome_item}</span>
+                        <Input defaultValue={item.nome_item} aria-label="Nome do item" className="h-8 font-medium" onBlur={(e) => handleAtualizarItem(item, 'nome_item', e.target.value)} />
                       </div>
                       <button
                         onClick={() => handleRemoverItem(item.id)}
@@ -558,13 +560,13 @@ export default function OrcamentoDetalhePage() {
                       <div>
                         <Label className="text-xs text-gray-500">Qtd</Label>
                         <Input
-                          type="number" min="1" step="1" defaultValue={item.quantidade} className="h-9 text-center"
-                          onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || 1)}
+                          type="number" min="0.01" step="0.01" defaultValue={item.quantidade} className="h-9 text-center"
+                          onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || item.quantidade)}
                         />
                       </div>
                       <div>
                         <Label className="text-xs text-gray-500">Preço Unit.</Label>
-                        <p className="h-9 flex items-center text-gray-500">{formatCurrency(item.preco_unitario)}</p>
+                        <Input type="number" min="0" step="0.01" defaultValue={item.preco_unitario} aria-label="Valor unitário" className="h-9 text-right" onBlur={(e) => handleAtualizarItem(item, 'preco_unitario', Number(e.target.value) || 0)} />
                       </div>
                       <div>
                         <Label className="text-xs text-gray-500">Desconto</Label>
@@ -644,16 +646,16 @@ export default function OrcamentoDetalhePage() {
                         <td className="px-2 py-2">
                           <div className="flex items-center gap-2">
                             <Package className="h-4 w-4 text-blue-500" />
-                            <span className="font-medium text-gray-900">{item.nome_item}</span>
+                            <Input defaultValue={item.nome_item} aria-label="Nome do item" className="h-8 font-medium" onBlur={(e) => handleAtualizarItem(item, 'nome_item', e.target.value)} />
                           </div>
                         </td>
                         <td className="px-2 py-2">
                           <Input
-                            type="number" min="1" step="1" defaultValue={item.quantidade} className="h-8 text-center"
-                            onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || 1)}
+                            type="number" min="0.01" step="0.01" defaultValue={item.quantidade} className="h-8 text-center"
+                            onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || item.quantidade)}
                           />
                         </td>
-                        <td className="px-2 py-2 text-right text-gray-500">{formatCurrency(item.preco_unitario)}</td>
+                        <td className="px-2 py-2"><Input type="number" min="0" step="0.01" defaultValue={item.preco_unitario} aria-label="Valor unitário" className="h-8 text-right" onBlur={(e) => handleAtualizarItem(item, 'preco_unitario', Number(e.target.value) || 0)} /></td>
                         <td className="px-2 py-2">
                           <Input
                             type="number" min="0" step="0.01" defaultValue={item.desconto_valor} className="h-8 text-right"
@@ -685,7 +687,7 @@ export default function OrcamentoDetalhePage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
                         <Package className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
-                        <span className="font-medium text-gray-900 break-words">{item.nome_item}</span>
+                        <Input defaultValue={item.nome_item} aria-label="Nome do item" className="h-8 font-medium" onBlur={(e) => handleAtualizarItem(item, 'nome_item', e.target.value)} />
                       </div>
                       <button
                         onClick={() => handleRemoverItem(item.id)}
@@ -699,13 +701,13 @@ export default function OrcamentoDetalhePage() {
                       <div>
                         <Label className="text-xs text-gray-500">Qtd</Label>
                         <Input
-                          type="number" min="1" step="1" defaultValue={item.quantidade} className="h-9 text-center"
-                          onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || 1)}
+                          type="number" min="0.01" step="0.01" defaultValue={item.quantidade} className="h-9 text-center"
+                          onBlur={(e) => handleAtualizarItem(item, 'quantidade', Number(e.target.value) || item.quantidade)}
                         />
                       </div>
                       <div>
                         <Label className="text-xs text-gray-500">Preço Unit.</Label>
-                        <p className="h-9 flex items-center text-gray-500">{formatCurrency(item.preco_unitario)}</p>
+                        <Input type="number" min="0" step="0.01" defaultValue={item.preco_unitario} aria-label="Valor unitário" className="h-9 text-right" onBlur={(e) => handleAtualizarItem(item, 'preco_unitario', Number(e.target.value) || 0)} />
                       </div>
                       <div>
                         <Label className="text-xs text-gray-500">Desconto</Label>
