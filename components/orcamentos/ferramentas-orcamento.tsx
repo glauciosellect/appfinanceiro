@@ -6,6 +6,7 @@ import { ModelosOficio } from '@/components/orcamentos/modelos-oficio'
 import { AssistenteCftv } from '@/components/orcamentos/assistente-cftv'
 import { AssistenteEletrica } from '@/components/orcamentos/assistente-eletrica'
 import { AssistenteAr } from '@/components/orcamentos/assistente-ar'
+import { AssistenteOficios } from '@/components/orcamentos/assistente-oficios'
 import { ConfigPix } from '@/components/orcamentos/config-pix'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import type { NovoItem } from '@/components/orcamentos/adicionar-item'
@@ -24,7 +25,7 @@ export function FerramentasOrcamento({ pedido, userId, onAdicionarLinhas, onVali
   onValidade: (dias: number | null) => void
   onPedido: (p: Pedido) => void
 }) {
-  const [aberta, setAberta] = useState<'modelos' | 'cftv' | 'eletrica' | 'ar' | null>(null)
+  const [aberta, setAberta] = useState<'modelos' | 'cftv' | 'eletrica' | 'ar' | 'oficios' | null>(null)
   const fechar = () => setAberta(null)
   const botao = 'h-11 px-4 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200'
 
@@ -35,6 +36,7 @@ export function FerramentasOrcamento({ pedido, userId, onAdicionarLinhas, onVali
         <button onClick={() => setAberta('cftv')} className={botao}><Wand2 className="h-4 w-4" />Calcular CFTV/alarme</button>
         <button onClick={() => setAberta('eletrica')} className={botao}><Wand2 className="h-4 w-4" />Calcular elétrica</button>
         <button onClick={() => setAberta('ar')} className={botao}><Wand2 className="h-4 w-4" />Calcular ar-condicionado</button>
+        <button onClick={() => setAberta('oficios')} className={botao}><Wand2 className="h-4 w-4" />Calcular por área (pintura, gesso, alvenaria, serralheria)</button>
       </div>
       <div>
         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Validade do orçamento</span>
@@ -54,6 +56,7 @@ export function FerramentasOrcamento({ pedido, userId, onAdicionarLinhas, onVali
       <AssistenteCftv aberta={aberta === 'cftv'} onFechar={fechar} onAdicionarLinhas={onAdicionarLinhas} />
       <AssistenteEletrica aberta={aberta === 'eletrica'} onFechar={fechar} onAdicionarLinhas={onAdicionarLinhas} />
       <AssistenteAr aberta={aberta === 'ar'} onFechar={fechar} onAdicionarLinhas={onAdicionarLinhas} />
+      <AssistenteOficios aberta={aberta === 'oficios'} onFechar={fechar} onAdicionarLinhas={onAdicionarLinhas} />
     </div>
   )
 }
