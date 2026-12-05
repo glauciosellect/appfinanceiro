@@ -11,6 +11,8 @@ import {
   addItemPedido, getPedidoComItens, recalcularTotaisPedido, removeItemPedido, updateItemPedido, updatePedido,
 } from '@/lib/supabase/pedidos'
 import { ConfigPix } from '@/components/orcamentos/config-pix'
+import { MargemOrcamento } from '@/components/orcamentos/margem-orcamento'
+import { ReciboCliente } from '@/components/orcamentos/recibo-cliente'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
@@ -315,8 +317,11 @@ export default function IntroOrcamentoEditorPage() {
         </label>
       </section>
 
+      <MargemOrcamento itens={itens} userId={userId} descontoGeralPct={descontoTipo === 'percentual' ? lerNumero(descontoTexto) : 0}
+        aoAtualizar={(atualizado) => setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))} />
       <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
+      <ReciboCliente pedido={pedido} userId={userId} />
 
       {/* Itens */}
       <section className="space-y-3">

@@ -602,6 +602,8 @@ export interface PedidoItem {
   desconto_tipo: TipoDesconto
   desconto_valor: number
   subtotal: number
+  // Custo unitário informado pelo dono (opcional; nunca aparece para o cliente)
+  custo_unitario?: number | null
   created_at: string
 }
 
@@ -629,6 +631,7 @@ export interface PedidoItemFormData {
   preco_unitario: number
   desconto_tipo: TipoDesconto
   desconto_valor: number
+  custo_unitario?: number | null
 }
 
 // ============================================================
