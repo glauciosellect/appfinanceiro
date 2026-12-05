@@ -18,8 +18,7 @@ import {
 import { getClientes } from '@/lib/supabase/clientes'
 import { getProdutosFiscaisParaCatalogo } from '@/lib/supabase/produtos'
 import { getServicos } from '@/lib/supabase/servicos'
-import { AgendarServico } from '@/components/orcamentos/agendar-servico'
-import { ReciboCliente } from '@/components/orcamentos/recibo-cliente'
+import { AtalhosOrcamento } from '@/components/orcamentos/atalhos-orcamento'
 import { MargemOrcamento } from '@/components/orcamentos/margem-orcamento'
 import { FerramentasOrcamento } from '@/components/orcamentos/ferramentas-orcamento'
 import type { NovoItem } from '@/components/orcamentos/adicionar-item'
@@ -394,8 +393,7 @@ export default function OrcamentoDetalhePage() {
         </CardContent>
       </Card>
 
-      <ReciboCliente pedidoId={pedido.id} basePath="" />
-      <AgendarServico base="" pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
+      <AtalhosOrcamento pedidoId={pedido.id} basePath='' />
       <MargemOrcamento itens={itens} userId={userId} descontoGeralPct={descontoTipo === 'percentual' ? descontoValor : 0}
         aoAtualizar={(atualizado) => setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))} />
 

@@ -12,8 +12,7 @@ import {
 } from '@/lib/supabase/pedidos'
 import { ConfigPix } from '@/components/orcamentos/config-pix'
 import { MargemOrcamento } from '@/components/orcamentos/margem-orcamento'
-import { AgendarServico } from '@/components/orcamentos/agendar-servico'
-import { ReciboCliente } from '@/components/orcamentos/recibo-cliente'
+import { AtalhosOrcamento } from '@/components/orcamentos/atalhos-orcamento'
 import { GerarCobranca } from '@/components/orcamentos/gerar-cobranca'
 import { EscolherCliente } from '@/components/orcamentos/escolher-cliente'
 import { AdicionarItem, type NovoItem } from '@/components/orcamentos/adicionar-item'
@@ -324,8 +323,7 @@ export default function IntroOrcamentoEditorPage() {
         aoAtualizar={(atualizado) => setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)))} />
       <ConfigPix userId={userId} />
       <GerarCobranca pedido={pedido} userId={userId} aoGerar={setPedido} />
-      <ReciboCliente pedidoId={pedido.id} basePath="/intro" />
-      <AgendarServico base="/intro" pedido={pedido} itens={itens} userId={userId} aoSalvar={setPedido} />
+      <AtalhosOrcamento pedidoId={pedido.id} basePath='/intro' />
 
       {/* Itens */}
       <section className="space-y-3">

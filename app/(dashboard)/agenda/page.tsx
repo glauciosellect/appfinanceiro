@@ -2,8 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
+import { Suspense } from 'react'
 import { AgendaView } from '@/components/orcamentos/agenda-view'
 
 export default function AgendaPage() {
-  return <AgendaView basePath="/orcamentos" />
+  return <Suspense><AgendaView basePath="/orcamentos" /></Suspense>
 }
