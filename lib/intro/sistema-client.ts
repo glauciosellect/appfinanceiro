@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import type { Assinatura } from '@/lib/supabase/assinatura'
 import { resolverSistema, type Sistema } from '@/lib/intro/sistema'
+import { lerVerComo } from '@/lib/vitalicio/ver-como'
 
 export interface ContextoSistema {
   user: User
@@ -22,6 +23,13 @@ export async function carregarContextoSistema(): Promise<ContextoSistema | null>
     .eq('user_id', user.id)
     .single()
   const assinatura = (data as Assinatura | null) ?? null
+
+  // "Ver como" do e-mail vitalício: INTRO abre o sistema /intro com uma
+  // assinatura simulada (só na memória do navegador, nada é gravado).
+  if (lerVerComo(user.email) === 'intro') {
+    const simulada = { ...(assinatura ?? {}), id: 'ver-como', user_id: user.id, plano: 'intro', status: 'active', valor: 57.9 } as Assinatura
+    return { user, assinatura: simulada, sistema: 'intro' }
+  }
 
   const sistema = resolverSistema({
     assinatura,

@@ -6,6 +6,7 @@ import { IntroSidebar } from '@/components/intro/intro-sidebar'
 import { IntroGuard } from '@/components/intro/intro-guard'
 import { Header } from '@/components/layout/header'
 import { PaletaDeComandos } from '@/components/ajuda/paleta'
+import { SeletorPlano } from '@/components/vitalicio/seletor-plano'
 import { AvisoPagamento } from '@/components/subscription/aviso-pagamento'
 
 export default function IntroLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default function IntroLayout({ children }: { children: React.ReactNode })
 
   return (
     <IntroGuard onUser={setEmail}>
+      <SeletorPlano />
       <PaletaDeComandos versao="intro" />
       {modoPdv ? (
         <div className="h-screen overflow-y-auto bg-gray-50 dark:bg-slate-950 p-4 lg:p-6">
