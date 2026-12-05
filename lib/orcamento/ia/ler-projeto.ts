@@ -1,8 +1,8 @@
 // Leitura de projeto em PDF por IA. Fica DESLIGADA até existir ANTHROPIC_API_KEY no ambiente.
 // Nunca guardar a chave no código. Gasto é limitado por franquia mensal e por um teto global.
 
-export const FRANQUIA_MENSAL = 2
-export const TAMANHO_MAX_PDF = 10 * 1024 * 1024
+import { FRANQUIA_MENSAL, TAMANHO_MAX_PDF } from './constantes'
+export { FRANQUIA_MENSAL, TAMANHO_MAX_PDF }
 
 export interface ItemLido { descricao: string; quantidade: number; unidade: string; ambiente?: string }
 

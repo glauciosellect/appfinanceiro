@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-5',
+      model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
       max_tokens: 4000,
       messages: [{ role: 'user', content: [
         { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64 } },
