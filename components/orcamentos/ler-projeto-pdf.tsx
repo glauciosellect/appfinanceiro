@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { FileSearch, Loader2, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { FolhaCelular } from '@/components/orcamentos/folha-celular'
@@ -28,7 +28,6 @@ export function LerProjetoPdf({ userId, onAdicionarLinhas }: { userId: string; o
     const { count } = await createClient().from('leituras_projeto').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('mes', mes)
     setUsadas(count ?? 0)
   }, [userId])
-  useEffect(() => { if (aberta) contar().catch(() => {}) }, [aberta, contar])
 
   const restantes = usadas === null ? null : Math.max(0, FRANQUIA_MENSAL - usadas)
 
@@ -74,7 +73,7 @@ export function LerProjetoPdf({ userId, onAdicionarLinhas }: { userId: string; o
   const botao = 'h-11 px-4 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200'
   return (
     <>
-      <button onClick={() => setAberta(true)} className={botao}><FileSearch className="h-4 w-4" />Ler projeto em PDF (IA)</button>
+      <button onClick={() => { setAberta(true); contar().catch(() => {}) }} className={botao}><FileSearch className="h-4 w-4" />Ler projeto em PDF (IA)</button>
       <FolhaCelular aberta={aberta} titulo="Ler projeto em PDF (IA)" onFechar={() => { setAberta(false); setLinhas(null); setErro(null) }}>
         <div className="space-y-5">
           <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
