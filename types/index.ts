@@ -587,6 +587,11 @@ export interface Pedido {
   conta_receber_id?: string | null
   assinatura_cliente?: string | null
   assinatura_nome?: string | null
+  servico_data?: string | null
+  servico_hora?: string | null
+  servico_local?: string | null
+  servico_obs?: string | null
+  servico_concluido_em?: string | null
 }
 
 export interface PedidoItem {

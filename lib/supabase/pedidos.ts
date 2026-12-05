@@ -335,3 +335,51 @@ export async function getPixOrcamentoPublico(token: string): Promise<{ chave_pix
   if (error || !data) return null
   return data as { chave_pix: string; nome_recebedor: string; cidade: string }
 }
+
+export interface AgendaServico {
+  servico_data: string | null
+  servico_hora: string | null
+  servico_local: string | null
+  servico_obs: string | null
+}
+
+export async function agendarServico(userId: string, pedidoId: string, a: AgendaServico): Promise<Pedido> {
+  const { data, error } = await createClient()
+    .from('pedidos')
+    .update({
+      servico_data: a.servico_data || null,
+      servico_hora: a.servico_hora || null,
+      servico_local: a.servico_local || null,
+      servico_obs: a.servico_obs || null,
+      servico_concluido_em: null,
+    })
+    .eq('id', pedidoId)
+    .eq('user_id', userId)
+    .select('*, clientes(id, nome, telefone, email, cpf_cnpj, endereco, numero, complemento, bairro, cidade, estado, cep)')
+    .single()
+  if (error) throw error
+  return data as Pedido
+}
+
+export async function concluirServico(userId: string, pedidoId: string, concluido: boolean): Promise<void> {
+  const { error } = await createClient()
+    .from('pedidos')
+    .update({ servico_concluido_em: concluido ? new Date().toISOString() : null })
+    .eq('id', pedidoId)
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+// Serviços agendados (qualquer orçamento com data de serviço, não cancelado/recusado), mais próximos primeiro.
+export async function getServicosAgendados(userId: string): Promise<Pedido[]> {
+  const { data, error } = await createClient()
+    .from('pedidos')
+    .select('*, clientes(id, nome, telefone, email, cpf_cnpj, endereco, numero, complemento, bairro, cidade, estado, cep)')
+    .eq('user_id', userId)
+    .is('deleted_at', null)
+    .not('servico_data', 'is', null)
+    .neq('status', 'cancelado')
+    .order('servico_data', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as Pedido[]
+}
