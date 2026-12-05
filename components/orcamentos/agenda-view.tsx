@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { concluirServico, getServicosAgendados } from '@/lib/supabase/pedidos'
 import { grupoServico, ROTULO_GRUPO, type GrupoAgenda } from '@/lib/orcamento/agenda'
 import { useToast } from '@/components/ui/toast'
+import { GoogleAgendaCard } from '@/components/orcamentos/google-agenda-card'
 import type { Pedido } from '@/types'
 
 const ORDEM: GrupoAgenda[] = ['atrasado', 'hoje', 'proximo', 'concluido']
@@ -39,6 +40,7 @@ export function AgendaView({ basePath }: { basePath: string }) {
   return (
     <div className="p-4 space-y-5 max-w-2xl mx-auto">
       <h1 className="flex items-center gap-2 text-xl font-bold"><CalendarDays className="h-6 w-6 text-emerald-600" />Agenda de serviços</h1>
+      <GoogleAgendaCard volta={basePath === '/orcamentos' ? '/agenda' : '/intro/agenda'} />
       {carregando ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : grupos.length === 0 ? (
         <p className="text-center text-gray-500 py-8">Nenhum serviço agendado. Abra um orçamento e use &quot;Agendar o serviço&quot;.</p>
       ) : grupos.map(({ g, itens }) => (
