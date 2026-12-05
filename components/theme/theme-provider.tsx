@@ -32,6 +32,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme(preferred)
     document.documentElement.classList.toggle('dark', preferred === 'dark')
     setMounted(true)
+
+    // Impressão e "Salvar como PDF" saem sempre em papel claro (fundo branco, texto escuro),
+    // qualquer que seja o tema da tela. Tira o modo escuro só enquanto imprime.
+    const aoImprimir = () => document.documentElement.classList.remove('dark')
+    const depoisDeImprimir = () => {
+      document.documentElement.classList.toggle('dark', (localStorage.getItem('theme') ?? preferred) === 'dark' && !documentoPublico)
+    }
+    window.addEventListener('beforeprint', aoImprimir)
+    window.addEventListener('afterprint', depoisDeImprimir)
+    return () => {
+      window.removeEventListener('beforeprint', aoImprimir)
+      window.removeEventListener('afterprint', depoisDeImprimir)
+    }
   }, [])
 
   function toggleTheme() {

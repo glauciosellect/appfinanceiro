@@ -12,7 +12,7 @@ export function ReciboDocumento({ dados }: { dados: ReciboDados }) {
   const cancelado = dados.status === 'cancelado'
 
   return (
-    <div className="bg-white text-black border-2 border-gray-700 text-[12px] leading-snug">
+    <div className="doc-papel bg-white text-gray-900 border-2 border-gray-700 text-[12px] leading-snug">
       <div className="border-b-2 border-gray-700 p-4 flex items-center gap-3">
         {s.loja.logo_url && (
           // eslint-disable-next-line @next/next/no-img-element

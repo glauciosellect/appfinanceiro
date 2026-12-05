@@ -231,6 +231,22 @@ body {
     overflow: visible !important;
   }
 
+  /* Documentos (orçamento, NFS-e, recibo, fechamento de caixa): na tela seguem o tema,
+     no papel voltam sempre a texto escuro em fundo claro. */
+  .dark .doc-papel, .dark .doc-papel .bg-white { background-color: #ffffff !important; }
+  .dark .doc-papel .bg-gray-50, .dark .doc-papel thead tr, .dark .doc-papel tfoot tr { background-color: #f9fafb !important; }
+  .dark .doc-papel .bg-gray-100 { background-color: #f3f4f6 !important; }
+  .dark .doc-papel, .dark .doc-papel .text-gray-900 { color: #111827 !important; }
+  .dark .doc-papel .text-gray-800 { color: #1f2937 !important; }
+  .dark .doc-papel .text-gray-700 { color: #374151 !important; }
+  .dark .doc-papel .text-gray-600 { color: #4b5563 !important; }
+  .dark .doc-papel .text-gray-500 { color: #6b7280 !important; }
+  .dark .doc-papel .text-gray-400 { color: #9ca3af !important; }
+  .dark .doc-papel .border-gray-100 { border-color: #f3f4f6 !important; }
+  .dark .doc-papel .border-gray-200 { border-color: #e5e7eb !important; }
+  .dark .doc-papel .border-gray-300 { border-color: #d1d5db !important; }
+  .dark .doc-papel .text-red-500, .dark .doc-papel .text-red-600, .dark .doc-papel .text-red-700 { color: #dc2626 !important; font-weight: inherit !important; }
+
   /* Remove bordas e sombras dos cards do documento */
   #danfe, #nfse-doc {
     border: 1px solid #000 !important;
