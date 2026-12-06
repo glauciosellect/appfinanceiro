@@ -183,7 +183,7 @@ export default function IntroDashboardPage() {
         </div>
       </Secao>
 
-      <Secao titulo="DRE gerencial">
+      <Secao titulo="DRE gerencial" ancora="dre">
         <DreIntro atual={per.atual} anterior={per.anterior} vendasA={calc?.vendasA ?? 0} vendasP={calc?.vendasP ?? 0} aguardando={!ok} moeda={formatCurrency}
           rotuloAtual={rotuloIntervalo(per.atual)} rotuloAnterior={rotuloIntervalo(per.anterior)} />
       </Secao>

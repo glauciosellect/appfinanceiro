@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, X, Users, Building2, Package, PackagePlus, Boxes,
-  ShoppingCart, Wallet, FileText, TrendingDown, TrendingUp, BarChart3, Settings, FileCheck2, LifeBuoy, CalendarDays, Receipt } from 'lucide-react'
+  ShoppingCart, Wallet, FileText, TrendingDown, TrendingUp, BarChart3, Settings, FileCheck2, Scale, LifeBuoy, CalendarDays, Receipt } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 import { useTutorialMenu } from '@/components/ajuda/tutorial-menu'
@@ -33,6 +33,7 @@ const groups: NavGroup[] = [
   {
     title: 'FINANCEIRO',
     items: [
+      { href: '/intro#dre',            label: 'DRE',                   icon: Scale },
       { href: '/intro/contas-receber', label: 'Contas a receber',      icon: TrendingUp },
       { href: '/intro/contas-pagar',   label: 'Contas a pagar',        icon: TrendingDown },
       { href: '/intro/acertos',        label: 'Acerto com fornecedor', icon: FileCheck2 },
