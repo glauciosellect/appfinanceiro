@@ -38,12 +38,20 @@ export function waLink(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
-/* Imagens da Helena. Enquanto forem null, a landing mostra um quadro provisório.
-   Quando as imagens existirem em /public/landing/, basta preencher aqui (com alt). */
+/* Imagens da Helena em /public/landing/. Se um item voltar a null, a landing mostra o quadro provisório. */
 const IMAGENS_HELENA: {
   cliente: { src: string; alt: string } | null
   orcamentos: { src: string; alt: string } | null
-} = { cliente: null, orcamentos: null }
+} = {
+  cliente: {
+    src: '/landing/helena-cliente.jpg',
+    alt: 'Helena, assistente do SyncroMoney, sentada no escritório atendendo um cliente',
+  },
+  orcamentos: {
+    src: '/landing/helena-orcamentos.jpg',
+    alt: 'Helena em pé ao lado de uma TV que mostra um orçamento aprovado, assinado pelo cliente, com sinal via Pix',
+  },
+}
 
 const registro = (plano: PlanoId) => `/register?plano=${plano}`
 
