@@ -3,36 +3,13 @@ import { createClient } from '@/lib/supabase/server'
 import { emitirNFe, consultarNFe, isTokenConfigured, type ItemNFe } from '@/lib/fiscal/contora'
 import { buscarCodigoMunicipio } from '@/lib/fiscal/ibge'
 import { baixarEstoqueNfe } from '@/lib/estoque/movimentos'
+import { tributacaoItem } from '@/lib/fiscal/tributacao-produto'
 
 const REGIME_MAP: Record<string, string> = {
   simples:          '1',
   mei:              '1',
   lucro_presumido:  '3',
   lucro_real:       '3',
-}
-
-// A Contora calcula a base do ICMS/PIS/COFINS sozinha (quantidade × preço −
-// desconto) — não há base_calculo manual.
-function taxCodes(regime: string): Partial<ItemNFe> {
-  const isSimples = regime === '1'
-  if (isSimples) {
-    return {
-      icms_origem:               '0',
-      icms_situacao_tributaria:  '400',
-      pis_situacao_tributaria:   '07',
-      cofins_situacao_tributaria:'07',
-    }
-  }
-  // Lucro Presumido / Real — alíquotas padrão
-  return {
-    icms_origem:                  '0',
-    icms_situacao_tributaria:     '00',
-    icms_aliquota:                12,
-    pis_situacao_tributaria:      '01',
-    pis_aliquota_porcentual:      1.65,
-    cofins_situacao_tributaria:   '01',
-    cofins_aliquota_porcentual:   7.6,
-  }
 }
 
 export async function POST(req: NextRequest) {
@@ -66,6 +43,8 @@ export async function POST(req: NextRequest) {
       quantidade: number
       valor_unitario: number
       desconto: number
+      icms_origem?: number | null
+      icms_csosn?: string | null
     }>
     frete: {
       modalidade: string
@@ -104,7 +83,7 @@ export async function POST(req: NextRequest) {
       quantidade_comercial:     it.quantidade,
       valor_unitario_comercial: it.valor_unitario,
       valor_desconto:           valorDesconto || undefined,
-      ...taxCodes(regime),
+      ...tributacaoItem(regime, { icms_origem: it.icms_origem, icms_csosn: it.icms_csosn }),
     } as ItemNFe
   })
   const itensParaBaixa = body.itens.map((it) => ({

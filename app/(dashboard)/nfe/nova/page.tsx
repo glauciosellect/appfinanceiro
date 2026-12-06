@@ -25,6 +25,8 @@ interface ProdutoRow {
   preco_venda: number
   estoque: number
   estoque_minimo: number
+  icms_origem?: number | null
+  icms_csosn?: string | null
 }
 
 interface ClienteRow {
@@ -186,7 +188,7 @@ export default function NovaNFePage() {
     if (!userId) return
     supabase
       .from('produtos_fiscais')
-      .select('id,codigo,descricao,ncm,cfop,unidade,preco_custo,preco_venda,estoque,estoque_minimo')
+      .select('id,codigo,descricao,ncm,cfop,unidade,preco_custo,preco_venda,estoque,estoque_minimo,icms_origem,icms_csosn')
       .eq('user_id', userId)
       .eq('ativo', true)
       .order('descricao')
@@ -464,6 +466,8 @@ export default function NovaNFePage() {
             descricao:      it.produto?.descricao || 'Produto',
             ncm:            it.produto?.ncm || '00000000',
             cfop:           it.produto?.cfop || '5102',
+            icms_origem:    it.produto?.icms_origem ?? null,
+            icms_csosn:     it.produto?.icms_csosn ?? null,
             unidade:        it.produto?.unidade || 'UN',
             quantidade:     it.quantidade,
             valor_unitario: it.valorUnitario,

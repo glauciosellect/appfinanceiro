@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn, formatCurrency } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
+import { CSOSN_ROTULOS, csosnValido, origemValida } from '@/lib/fiscal/tributacao-produto'
 
 interface Produto {
   id: string
@@ -15,6 +16,8 @@ interface Produto {
   descricao: string
   ncm: string
   cfop: string
+  icms_origem?: number | null
+  icms_csosn?: string | null
   unidade: string
   preco_custo: number
   margem_lucro: number
@@ -102,6 +105,8 @@ export default function FiscalProdutosPage() {
         descricao: form.descricao,
         ncm: form.ncm || '',
         cfop: form.cfop || '5102',
+        icms_origem: origemValida(form.icms_origem) ? form.icms_origem : null,
+        icms_csosn: csosnValido(form.icms_csosn) ? form.icms_csosn : null,
         unidade: form.unidade || 'UN',
         preco_custo: custo,
         margem_lucro: margem,
@@ -115,6 +120,8 @@ export default function FiscalProdutosPage() {
         descricao: form.descricao,
         ncm: form.ncm || '',
         cfop: form.cfop || '5102',
+        icms_origem: origemValida(form.icms_origem) ? form.icms_origem : null,
+        icms_csosn: csosnValido(form.icms_csosn) ? form.icms_csosn : null,
         unidade: form.unidade || 'UN',
         preco_custo: custo,
         margem_lucro: margem,
@@ -227,6 +234,29 @@ export default function FiscalProdutosPage() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">CFOP</label>
                 <Input placeholder="5102" value={form.cfop || ''} onChange={(e) => setForm({ ...form, cfop: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Origem da mercadoria</label>
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  value={form.icms_origem ?? ''} onChange={(e) => setForm({ ...form, icms_origem: e.target.value === '' ? null : Number(e.target.value) })}>
+                  <option value="">Padrão (0 - Nacional)</option>
+                  <option value="0">0 - Nacional</option>
+                  <option value="1">1 - Estrangeira, importação direta</option>
+                  <option value="2">2 - Estrangeira, adquirida no mercado interno</option>
+                  <option value="3">3 - Nacional, importação entre 40% e 70%</option>
+                  <option value="5">5 - Nacional, importação até 40%</option>
+                  <option value="8">8 - Nacional, importação acima de 70%</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Situação do ICMS (Simples/MEI)</label>
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  value={form.icms_csosn ?? ''} onChange={(e) => setForm({ ...form, icms_csosn: e.target.value || null })}>
+                  <option value="">Padrão atual (400)</option>
+                  {Object.entries(CSOSN_ROTULOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
