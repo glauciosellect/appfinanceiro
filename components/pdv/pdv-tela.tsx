@@ -18,6 +18,7 @@ import {
 } from '@/lib/intro/vendas'
 import type { CaixaSessao } from '@/types'
 import { NfceVenda } from '@/components/pdv/nfce-venda'
+import { FaixaNaoFiscal, CienciaNaoFiscal } from '@/components/pdv/aviso-nao-fiscal'
 
 interface ItemCarrinho {
   produto: ProdutoIntro
@@ -376,6 +377,7 @@ export function PdvTela({ rotas }: { rotas: PdvRotas }) {
   if (!sessao) {
     return (
       <div className="max-w-md mx-auto mt-16 text-center space-y-4">
+        {!rotas.fiscal && <><CienciaNaoFiscal /><FaixaNaoFiscal /></>}
         <div className="flex justify-center">{logoLoja}</div>
         <Receipt className="h-12 w-12 text-gray-300 mx-auto" />
         <h1 className="text-xl font-bold text-gray-900 dark:text-white">Caixa fechado</h1>
@@ -390,6 +392,7 @@ export function PdvTela({ rotas }: { rotas: PdvRotas }) {
 
   return (
     <div className="space-y-4">
+      {!rotas.fiscal && <><CienciaNaoFiscal /><FaixaNaoFiscal /></>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-5 min-w-0">
           {logoLoja}
