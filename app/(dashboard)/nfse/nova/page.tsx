@@ -35,6 +35,11 @@ const SERVICOS_LC116 = [
   { codigo: '7.01',  descricao: 'Engenharia, agronomia, agrimensura, arquitetura',           aliquota: 3, codigoMunicipal: '070100100', cnae: '7112000', indop: '100301', cClassTrib: '200052', nbs: '114021100' },
   { codigo: '10.01', descricao: 'Agenciamento, corretagem de seguros',                       aliquota: 5, codigoMunicipal: '100102', cnae: '6622300', indop: '100301', cClassTrib: '000001', nbs: '109061100' },
   { codigo: '14.01', descricao: 'Manutenção e conservação de aparelhos e equipamentos',      aliquota: 2, codigoMunicipal: '140101', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000' },
+  // 14.02.01 / 002 confirmado em nota real emitida no Emissor Nacional (Juiz
+  // de Fora, 12/2026, "Assistência técnica", NBS 1.1501.30.00). O CNAE abaixo
+  // é uma sugestão (suporte técnico em informática): troque pelo CNAE
+  // cadastrado da empresa se for outro.
+  { codigo: '14.02', descricao: 'Assistência técnica',                                       aliquota: 2, codigoMunicipal: '140201', codigoComplementarMunicipal: '002', cnae: '6209100', indop: '050101', cClassTrib: '000001', nbs: '115013000' },
   // codigoComplementarMunicipal '006' confirmado no Emissor Nacional para
   // Juiz de Fora: 14.06.01.006 — "...prestados ao usuário final,
   // exclusivamente com material por ele fornecido" (bate com o cTribNac
