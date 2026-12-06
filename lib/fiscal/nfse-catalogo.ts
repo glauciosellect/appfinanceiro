@@ -21,6 +21,7 @@ export interface ServicoNfse {
   codigoNacional: string
   complementoMunicipal?: string
   complementoIBGE?: string
+  /** vazio = o usuário informa/confere (não inventamos CNAE nem NBS) */
   cnae: string
   indop: string
   cClassTrib: string
@@ -52,10 +53,25 @@ export const CATALOGO_NFSE: ServicoNfse[] = [
   { codigo: '17.06', descricao: 'Propaganda e publicidade', aliquota: 2, codigoNacional: '170601', cnae: '7311400', indop: '100301', cClassTrib: '000001', nbs: '114061100', situacao: 'nacional' },
   { codigo: '17.19', descricao: 'Contabilidade, auditoria, guarda-livros', aliquota: 2, codigoNacional: '171901', cnae: '6920601', indop: '100301', cClassTrib: '200052', nbs: '113022100', situacao: 'nacional' },
   { codigo: '13.03', descricao: 'Estúdios fotográficos e cinematográficos', aliquota: 2, codigoNacional: '130301', cnae: '7420001', indop: '100301', cClassTrib: '000001', nbs: '114053000', situacao: 'nacional' },
+  // Ofícios: complemento lido no Emissor Nacional (Juiz de Fora, 06/12/2026). CNAE e NBS ficam em branco
+  // de propósito: o usuário confere com o contador/prefeitura (a NBS só é exigida pela Contora com IBS/CBS).
+  { id: '7.02-038', codigo: '7.02', descricao: 'Instalação elétrica, iluminação e para-raios em imóvel (obra)', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '038', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.02-041', codigo: '7.02', descricao: 'Instalação de alarme, CFTV e proteção contra incêndio em imóvel (obra)', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '041', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.02-044', codigo: '7.02', descricao: 'Instalação de refrigeração central / ar-condicionado em imóvel (obra)', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '044', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.02-045', codigo: '7.02', descricao: 'Alvenaria, chapisco, emboço e reboco (obra)', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '045', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.02-047', codigo: '7.02', descricao: 'Instalação de esquadrias de metal, madeira ou outro material (obra)', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '047', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.02-049', codigo: '7.02', descricao: 'Pintura em obra de construção civil', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '049', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.02-051', codigo: '7.02', descricao: 'Acabamento em gesso, estuque e outros materiais (obra)', aliquota: 3, codigoNacional: '070201', complementoMunicipal: '051', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.05-003', codigo: '7.05', descricao: 'Reparação, conservação e reforma de imóveis em geral', aliquota: 3, codigoNacional: '070501', complementoMunicipal: '003', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '7.06-004', codigo: '7.06', descricao: 'Instalação de placas de gesso, com material fornecido pelo cliente', aliquota: 5, codigoNacional: '070602', complementoMunicipal: '004', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '11.02-002', codigo: '11.02', descricao: 'Vigilância, segurança ou monitoramento de bens e pessoas (alarme/CFTV)', aliquota: 5, codigoNacional: '110201', complementoMunicipal: '002', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
+  { id: '14.13-002', codigo: '14.13', descricao: 'Serralheria', aliquota: 5, codigoNacional: '141302', complementoMunicipal: '002', complementoIBGE: '3136702', cnae: '', indop: '', cClassTrib: '', nbs: '', situacao: 'confirmado' },
 ]
 
 /** Serviços que podem ser oferecidos para emissão. */
 export const SERVICOS_EMISSAO = CATALOGO_NFSE.filter((s) => s.situacao !== 'revisar')
+
+const AVISO_CNAE_NBS = 'Confira o CNAE e a NBS deste serviço com o seu contador ou com a prefeitura. O CNAE pode ser informado abaixo.'
 
 export interface ResolucaoServico {
   /** complemento municipal (3 dígitos) a enviar, ou '' se não há um confirmado para este município */
@@ -67,10 +83,14 @@ export interface ResolucaoServico {
 /** Decide o complemento e o aviso para um serviço, conforme o município da empresa (código IBGE). */
 export function resolverServico(servico: ServicoNfse, municipioIBGE?: string | null): ResolucaoServico {
   const doMunicipio = !!servico.complementoMunicipal && (!servico.complementoIBGE || servico.complementoIBGE === municipioIBGE)
-  if (servico.situacao === 'confirmado' && doMunicipio) return { complemento: servico.complementoMunicipal!, aviso: null }
+  const semCnaeNbs = !servico.cnae || !servico.nbs
+  if (servico.situacao === 'confirmado' && doMunicipio) {
+    return { complemento: servico.complementoMunicipal!, aviso: semCnaeNbs ? AVISO_CNAE_NBS : null }
+  }
   return {
     complemento: '',
     aviso:
+      (semCnaeNbs ? AVISO_CNAE_NBS + ' ' : '') +
       'Confirme com a sua prefeitura se este serviço exige o código municipal complementar (3 dígitos). ' +
       'Se a nota voltar com erro E0312 ou E0314, informe o código que a prefeitura indicar no campo abaixo e emita de novo.',
   }
