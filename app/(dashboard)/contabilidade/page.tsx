@@ -3,7 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { useState } from 'react'
-import { FileSpreadsheet, Download } from 'lucide-react'
+import { FileSpreadsheet, FileArchive, Download } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
@@ -56,7 +56,26 @@ export default function ContabilidadePage() {
         </Card>
       ))}
 
-      <p className="text-xs text-gray-400">Em breve: XMLs das notas, DRE em PDF e envio ao contador.</p>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FileArchive className="h-5 w-5 text-green-600" />
+            XMLs das notas do mês (ZIP)
+          </CardTitle>
+          <p className="text-sm text-gray-500">NF-e, NFS-e e NFC-e em pastas, com as canceladas à parte. Pode demorar um pouco quando há muitas notas.</p>
+        </CardHeader>
+        <CardContent>
+          <a
+            href={`/api/contabilidade/pacote?mes=${mes}`}
+            className="inline-flex items-center gap-2 rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+          >
+            <Download className="h-4 w-4" />
+            Baixar ZIP
+          </a>
+        </CardContent>
+      </Card>
+
+      <p className="text-xs text-gray-400">Em breve: XMLs das notas de entrada, DRE em PDF e envio ao contador.</p>
     </div>
   )
 }
