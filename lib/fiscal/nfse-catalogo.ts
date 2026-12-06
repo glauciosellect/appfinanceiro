@@ -7,12 +7,14 @@
 // recebe o aviso para confirmar com a prefeitura (ver avisoDoServico).
 //
 // situacao:
-//  - 'confirmado': código nacional + complemento vistos em nota real (Juiz de Fora, 12/2026)
+//  - 'confirmado': código nacional + complemento vistos no Emissor Nacional / em nota real (Juiz de Fora, 06/12/2026)
 //  - 'nacional':   código nacional oficial; complemento do município NÃO confirmado
 //  - 'revisar':    a descrição junta serviços de códigos nacionais diferentes; não emitir (fica fora da lista)
 export type SituacaoServico = 'confirmado' | 'nacional' | 'revisar'
 
 export interface ServicoNfse {
+  /** identificador único na lista (quando o mesmo código tem variantes por complemento); padrão = codigo */
+  id?: string
   codigo: string
   descricao: string
   aliquota: number
@@ -26,18 +28,24 @@ export interface ServicoNfse {
   situacao: SituacaoServico
 }
 
+export const idServico = (s: ServicoNfse) => s.id ?? s.codigo
+
 export const CATALOGO_NFSE: ServicoNfse[] = [
   { codigo: '1.01', descricao: 'Análise e desenvolvimento de sistemas', aliquota: 2, codigoNacional: '010101', cnae: '6201501', indop: '100301', cClassTrib: '000001', nbs: '115021000', situacao: 'nacional' },
   { codigo: '1.02', descricao: 'Programação', aliquota: 2, codigoNacional: '010201', cnae: '6201501', indop: '100301', cClassTrib: '000001', nbs: '115021000', situacao: 'nacional' },
   { codigo: '1.03', descricao: 'Processamento de dados e congêneres', aliquota: 2, codigoNacional: '010301', cnae: '6311900', indop: '100301', cClassTrib: '000001', nbs: '115061000', situacao: 'nacional' },
   { codigo: '1.04', descricao: 'Elaboração de programas de computadores', aliquota: 2, codigoNacional: '010401', cnae: '6201501', indop: '100301', cClassTrib: '000001', nbs: '115021000', situacao: 'nacional' },
   { codigo: '1.05', descricao: 'Licenciamento ou cessão de direito de uso de programas', aliquota: 2, codigoNacional: '010501', cnae: '5820901', indop: '100501', cClassTrib: '000001', nbs: '110332100', situacao: 'nacional' },
-  { codigo: '1.07', descricao: 'Suporte técnico em informática', aliquota: 2, codigoNacional: '010701', cnae: '6209100', indop: '050101', cClassTrib: '000001', nbs: '115013000', situacao: 'nacional' },
+  { codigo: '1.07', descricao: 'Suporte técnico em informática', aliquota: 2, codigoNacional: '010701', complementoMunicipal: '008', complementoIBGE: '3136702', cnae: '6209100', indop: '050101', cClassTrib: '000001', nbs: '115013000', situacao: 'confirmado' },
   { codigo: '6.02', descricao: 'Medicina e biomedicina', aliquota: 3, codigoNacional: '060200100', cnae: '8630501', indop: '030101', cClassTrib: '000001', nbs: '126022000', situacao: 'revisar' },
   { codigo: '6.09', descricao: 'Psicologia, psicanálise, terapia ocupacional', aliquota: 3, codigoNacional: '060900100', cnae: '8650006', indop: '030101', cClassTrib: '000001', nbs: '126023000', situacao: 'revisar' },
   { codigo: '7.01', descricao: 'Engenharia, agronomia, agrimensura, arquitetura', aliquota: 3, codigoNacional: '070100100', cnae: '7112000', indop: '100301', cClassTrib: '200052', nbs: '114021100', situacao: 'revisar' },
   { codigo: '10.01', descricao: 'Agenciamento, corretagem de seguros', aliquota: 5, codigoNacional: '100102', cnae: '6622300', indop: '100301', cClassTrib: '000001', nbs: '109061100', situacao: 'nacional' },
-  { codigo: '14.01', descricao: 'Manutenção e conservação de aparelhos e equipamentos', aliquota: 2, codigoNacional: '140101', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000', situacao: 'nacional' },
+  { id: '14.01-inf', codigo: '14.01', descricao: 'Manutenção de computadores e equipamentos de informática ou telecomunicação', aliquota: 2, codigoNacional: '140101', complementoMunicipal: '009', complementoIBGE: '3136702', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000', situacao: 'confirmado' },
+  { id: '14.01-clim', codigo: '14.01', descricao: 'Manutenção de sistemas de climatização (ar-condicionado)', aliquota: 2, codigoNacional: '140101', complementoMunicipal: '008', complementoIBGE: '3136702', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000', situacao: 'confirmado' },
+  { id: '14.01-ele', codigo: '14.01', descricao: 'Manutenção de aparelhos e redes elétricas', aliquota: 2, codigoNacional: '140101', complementoMunicipal: '005', complementoIBGE: '3136702', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000', situacao: 'confirmado' },
+  { id: '14.01-hid', codigo: '14.01', descricao: 'Manutenção de redes hidráulicas e de combustíveis', aliquota: 2, codigoNacional: '140101', complementoMunicipal: '007', complementoIBGE: '3136702', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000', situacao: 'confirmado' },
+  { id: '14.01-ext', codigo: '14.01', descricao: 'Carga e recarga de extintores, cilindros e cartuchos de impressão', aliquota: 2, codigoNacional: '140101', complementoMunicipal: '004', complementoIBGE: '3136702', cnae: '9521500', indop: '050101', cClassTrib: '000001', nbs: '120011000', situacao: 'confirmado' },
   { codigo: '14.02', descricao: 'Assistência técnica', aliquota: 2, codigoNacional: '140201', complementoMunicipal: '002', complementoIBGE: '3136702', cnae: '6209100', indop: '050101', cClassTrib: '000001', nbs: '115013000', situacao: 'confirmado' },
   { codigo: '14.06', descricao: 'Instalação e montagem de aparelhos, máquinas e equipamentos', aliquota: 2, codigoNacional: '140601', complementoMunicipal: '006', complementoIBGE: '3136702', cnae: '4321500', indop: '050101', cClassTrib: '000001', nbs: '101061200', situacao: 'confirmado' },
   { codigo: '17.01', descricao: 'Assessoria ou consultoria de qualquer natureza', aliquota: 2, codigoNacional: '170101', cnae: '7020400', indop: '100301', cClassTrib: '000001', nbs: '106084000', situacao: 'nacional' },

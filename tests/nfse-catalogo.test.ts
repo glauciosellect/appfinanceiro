@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { CATALOGO_NFSE, SERVICOS_EMISSAO, resolverServico, complementoValido } from '@/lib/fiscal/nfse-catalogo'
+import { CATALOGO_NFSE, SERVICOS_EMISSAO, idServico, resolverServico, complementoValido } from '@/lib/fiscal/nfse-catalogo'
 
 const jf = '3136702'
 const get = (c: string) => CATALOGO_NFSE.find((s) => s.codigo === c)!
@@ -21,8 +21,19 @@ describe('catálogo NFS-e', () => {
     expect(r.complemento).toBe('')
     expect(r.aviso).toContain('prefeitura')
   })
+  it('ids da lista são únicos (14.01 tem variantes por complemento)', () => {
+    const ids = SERVICOS_EMISSAO.map(idServico)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+  it('Juiz de Fora: suporte de informática 008 e variantes de 14.01', () => {
+    expect(resolverServico(get('1.07'), jf).complemento).toBe('008')
+    const v = (id: string) => SERVICOS_EMISSAO.find((s) => idServico(s) === id)!
+    expect(resolverServico(v('14.01-inf'), jf).complemento).toBe('009')
+    expect(resolverServico(v('14.01-clim'), jf).complemento).toBe('008')
+    expect(resolverServico(v('14.01-ele'), jf).complemento).toBe('005')
+  })
   it('serviço sem complemento confirmado avisa para confirmar com a prefeitura', () => {
-    const r = resolverServico(get('1.07'), jf)
+    const r = resolverServico(get('17.01'), jf)
     expect(r.complemento).toBe('')
     expect(r.aviso).toContain('E0312')
   })
