@@ -17,25 +17,54 @@ interface NavItem {
   emBreve?: boolean
 }
 
-// Itens "Em breve" ainda não têm tela (próximas fases do spec do Intro).
-const items: NavItem[] = [
-  { href: '/intro',                label: 'Dashboard',             icon: LayoutDashboard },
-  { href: '/intro/orcamentos',     label: 'Orçamentos',            icon: FileText },
-  { href: '/intro/recibos',       label: 'Recibos',               icon: Receipt },
-  { href: '/intro/agenda',        label: 'Agenda de serviços',    icon: CalendarDays },
-  { href: '/intro/pdv',            label: 'PDV',                   icon: ShoppingCart },
-  { href: '/intro/caixa',          label: 'Caixa do dia',          icon: Wallet },
-  { href: '/intro/entrada',        label: 'Entrada de mercadoria', icon: PackagePlus },
-  { href: '/intro/estoque',        label: 'Estoque',               icon: Boxes },
-  { href: '/intro/produtos',       label: 'Produtos',              icon: Package },
-  { href: '/intro/clientes',       label: 'Clientes',              icon: Users },
-  { href: '/intro/fornecedores',   label: 'Fornecedores',          icon: Building2 },
-  { href: '/intro/contas-pagar',   label: 'Contas a pagar',        icon: TrendingDown },
-  { href: '/intro/contas-receber', label: 'Contas a receber',      icon: TrendingUp },
-  { href: '/intro/acertos',         label: 'Acerto com fornecedor', icon: FileCheck2 },
-  { href: '/intro/relatorios',     label: 'Relatórios',            icon: BarChart3 },
-  { href: '/intro/ajuda',          label: 'Ajuda',                 icon: LifeBuoy },
-  { href: '/intro/configuracoes',  label: 'Configurações',         icon: Settings },
+interface NavGroup {
+  title: string
+  items: NavItem[]
+}
+
+const groups: NavGroup[] = [
+  {
+    title: 'PRINCIPAL',
+    items: [
+      { href: '/intro',            label: 'Dashboard',  icon: LayoutDashboard },
+      { href: '/intro/relatorios', label: 'Relatórios', icon: BarChart3 },
+    ],
+  },
+  {
+    title: 'FINANCEIRO',
+    items: [
+      { href: '/intro/contas-receber', label: 'Contas a receber',      icon: TrendingUp },
+      { href: '/intro/contas-pagar',   label: 'Contas a pagar',        icon: TrendingDown },
+      { href: '/intro/acertos',        label: 'Acerto com fornecedor', icon: FileCheck2 },
+    ],
+  },
+  {
+    title: 'VENDAS',
+    items: [
+      { href: '/intro/orcamentos', label: 'Orçamentos',         icon: FileText },
+      { href: '/intro/recibos',    label: 'Recibos',            icon: Receipt },
+      { href: '/intro/agenda',     label: 'Agenda de serviços', icon: CalendarDays },
+      { href: '/intro/pdv',        label: 'PDV',                icon: ShoppingCart },
+      { href: '/intro/caixa',      label: 'Caixa do dia',       icon: Wallet },
+    ],
+  },
+  {
+    title: 'CADASTROS',
+    items: [
+      { href: '/intro/clientes',     label: 'Clientes',              icon: Users },
+      { href: '/intro/fornecedores', label: 'Fornecedores',          icon: Building2 },
+      { href: '/intro/produtos',     label: 'Produtos',              icon: Package },
+      { href: '/intro/estoque',      label: 'Estoque',               icon: Boxes },
+      { href: '/intro/entrada',      label: 'Entrada de mercadoria', icon: PackagePlus },
+    ],
+  },
+  {
+    title: 'SISTEMA',
+    items: [
+      { href: '/intro/ajuda',         label: 'Ajuda',         icon: LifeBuoy },
+      { href: '/intro/configuracoes', label: 'Configurações', icon: Settings },
+    ],
+  },
 ]
 
 interface Props {
@@ -71,9 +100,13 @@ export function IntroSidebar({ open, onClose }: Props) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-4">
           {tut.toggle}
-          {items.map((item) => {
+          {groups.map((group) => (
+            <div key={group.title}>
+              <p className="px-3 mb-1 text-[10px] font-semibold tracking-widest text-gray-400 dark:text-gray-600 uppercase">{group.title}</p>
+              <div className="space-y-0.5">
+          {group.items.map((item) => {
             const active = item.href === '/intro'
               ? pathname === '/intro'
               : pathname === item.href || pathname.startsWith(item.href + '/')
@@ -113,6 +146,9 @@ export function IntroSidebar({ open, onClose }: Props) {
               </div>
             )
           })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="p-4 border-t border-gray-100 dark:border-gray-800">

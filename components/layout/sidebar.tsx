@@ -39,6 +39,7 @@ interface NavItem {
   icon: React.ElementType
   color?: string
   badge?: string
+  premium?: boolean
 }
 
 interface NavSection {
@@ -51,59 +52,48 @@ const navSections: NavSection[] = [
   {
     title: 'PRINCIPAL',
     items: [
-      { href: '/dashboard',    label: 'Dashboard',    icon: LayoutDashboard },
-      { href: '/fluxo-caixa',  label: 'Fluxo de Caixa', icon: ArrowLeftRight },
-      { href: '/transactions', label: 'Transações',   icon: List },
+      { href: '/dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
+      { href: '/relatorios', label: 'Relatórios', icon: BarChart3 },
     ],
   },
   {
     title: 'FINANCEIRO',
     items: [
-      { href: '/contas-receber', label: 'Contas a Receber', icon: TrendingUp,   color: 'green' },
-      { href: '/contas-pagar',   label: 'Contas a Pagar',   icon: TrendingDown, color: 'red'   },
+      { href: '/fluxo-caixa',    label: 'Fluxo de Caixa',    icon: ArrowLeftRight },
+      { href: '/transactions',   label: 'Transações',        icon: List },
+      { href: '/contas-receber', label: 'Contas a Receber',  icon: TrendingUp,   color: 'green' },
+      { href: '/contas-pagar',   label: 'Contas a Pagar',    icon: TrendingDown, color: 'red'   },
+      { href: '/contas-correntes', label: 'Contas Correntes', icon: Landmark },
+      { href: '/cartoes',        label: 'Cartões',           icon: CreditCard },
     ],
   },
   {
     title: 'VENDAS',
     items: [
-      { href: '/orcamentos', label: 'Orçamentos', icon: FileText },
-      { href: '/recibos',    label: 'Recibos',    icon: Receipt },
+      { href: '/orcamentos', label: 'Orçamentos',         icon: FileText },
+      { href: '/recibos',    label: 'Recibos',            icon: Receipt },
       { href: '/agenda',     label: 'Agenda de serviços', icon: CalendarDays },
-      { href: '/produtos',   label: 'Produtos',   icon: Package },
-      { href: '/servicos',   label: 'Serviços',   icon: Wrench },
-      { href: '/estoque',    label: 'Estoque',    icon: Package },
+      { href: '/pdv',        label: 'PDV',                icon: ShoppingCart, premium: true },
+      { href: '/caixa',      label: 'Caixa',              icon: Wallet,       premium: true },
     ],
   },
   {
     title: 'CADASTROS',
     items: [
-      { href: '/contas-correntes', label: 'Contas Correntes', icon: Landmark  },
-      { href: '/cartoes',          label: 'Cartões',          icon: CreditCard },
-      { href: '/clientes',          label: 'Clientes',          icon: Users      },
-      { href: '/fornecedores',      label: 'Fornecedores',      icon: Building2  },
-      { href: '/transportadoras',   label: 'Transportadoras',   icon: Truck      },
+      { href: '/clientes',        label: 'Clientes',        icon: Users },
+      { href: '/fornecedores',    label: 'Fornecedores',    icon: Building2 },
+      { href: '/transportadoras', label: 'Transportadoras', icon: Truck },
+      { href: '/produtos',        label: 'Produtos',        icon: Package },
+      { href: '/servicos',        label: 'Serviços',        icon: Wrench },
+      { href: '/estoque',         label: 'Estoque',         icon: Package },
     ],
   },
   {
-    title: 'ANÁLISES',
-    items: [
-      { href: '/relatorios', label: 'Relatórios', icon: BarChart3 },
-    ],
-  },
-  {
-    title: 'PDV & CAIXA — PREMIUM',
-    items: [
-      { href: '/pdv',   label: 'PDV',   icon: ShoppingCart },
-      { href: '/caixa', label: 'Caixa', icon: Wallet },
-    ],
-    premium: true,
-  },
-  {
-    title: 'FISCAL — PREMIUM',
+    title: 'FISCAL',
     items: [
       { href: '/nfe',              label: 'NF-e (Produtos)',      icon: FileText  },
       { href: '/nfse',             label: 'NFS-e (Serviços)',     icon: Receipt   },
-      { href: '/nfce',             label: 'NFC-e (Cupom Fiscal)', icon: Receipt, badge: 'Em breve' },
+      { href: '/nfce',             label: 'NFC-e (Cupom Fiscal)', icon: Receipt },
       { href: '/nfe-entradas',     label: 'NF-e de Entrada',      icon: TrendingUp, color: 'green' },
       { href: '/tutorial-fiscal',  label: 'Tutorial Fiscal',      icon: GraduationCap },
     ],
@@ -181,7 +171,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 )}
               </div>
               <div className="space-y-0.5">
-                {section.items.map((item) => {
+                {section.items.filter(i => !i.premium || isPremium).map((item) => {
                   const active = pathname === item.href || pathname.startsWith(item.href + '/')
                   const iconColor = item.color
                     ? (active ? iconColorMap[item.color] : iconColorMap[item.color] + '/70')
