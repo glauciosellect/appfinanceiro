@@ -391,6 +391,17 @@ export default function NovaNFSePage() {
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 space-y-2">
                   <p>{item.avisoServico}</p>
                   <div className="flex items-center gap-2">
+                    <label className="font-medium">CNAE (7 dígitos, opcional)</label>
+                    <Input
+                      className="h-8 w-28 bg-white"
+                      inputMode="numeric"
+                      maxLength={7}
+                      placeholder="0000000"
+                      value={item.cnae}
+                      onChange={e => updateItem(idx, 'cnae', e.target.value.replace(/\D/g, '').slice(0, 7))}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
                     <label className="font-medium">Código municipal complementar (3 dígitos, opcional)</label>
                     <Input
                       className="h-8 w-20 bg-white"
