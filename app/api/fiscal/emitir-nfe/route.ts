@@ -4,6 +4,7 @@ import { emitirNFe, consultarNFe, isTokenConfigured, type ItemNFe } from '@/lib/
 import { buscarCodigoMunicipio } from '@/lib/fiscal/ibge'
 import { baixarEstoqueNfe } from '@/lib/estoque/movimentos'
 import { tributacaoItem } from '@/lib/fiscal/tributacao-produto'
+import { validarEmissaoNfe } from '@/lib/fiscal/validacao-regime'
 
 const REGIME_MAP: Record<string, string> = {
   simples:          '1',
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
   // Busca numeração e empresa/ambiente configurados na Contora
   const { data: fiscalCfg } = await supabase
     .from('fiscal_config')
-    .select('numero_proximo_nfe, serie_nfe, contora_company_id, ambiente')
+    .select('numero_proximo_nfe, serie_nfe, contora_company_id, ambiente, regime_tributario')
     .eq('user_id', user.id)
     .single()
 
@@ -168,6 +169,12 @@ export async function POST(req: NextRequest) {
   if (!fiscalCfg?.contora_company_id) {
     return NextResponse.json({ error: 'Ative o módulo fiscal e cadastre a empresa antes de emitir' }, { status: 400 })
   }
+  const erroRegime = validarEmissaoNfe({
+    regimePerfil: perfil.regime_tributario,
+    regimeContora: fiscalCfg.regime_tributario,
+    csosnItens: itens.map((i) => (i as { icms_situacao_tributaria?: string }).icms_situacao_tributaria),
+  })
+  if (erroRegime) return NextResponse.json({ error: erroRegime }, { status: 422 })
   const ambiente = (fiscalCfg.ambiente as 'homologacao' | 'producao' | undefined) ?? 'homologacao'
   const numeroConfiguradoInicial = fiscalCfg?.numero_proximo_nfe ?? 1
   const serieConfiguradaInicial = fiscalCfg?.serie_nfe ?? '1'
