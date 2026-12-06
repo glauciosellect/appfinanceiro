@@ -487,15 +487,6 @@ export type TipoArtefato = 'xml_unsigned' | 'xml_signed' | 'xml_authorized' | 'x
 // X-Fiscal-Signature (HMAC-SHA256 do corpo cru, hex).
 // ============================================================
 
-import { createHmac, timingSafeEqual } from 'crypto'
-
-export function verificarAssinaturaWebhook(rawBody: string, assinaturaRecebida: string | null, secret: string): boolean {
-  if (!assinaturaRecebida) return false
-  const esperada = createHmac('sha256', secret).update(rawBody).digest('hex')
-  const a = Buffer.from(assinaturaRecebida)
-  const b = Buffer.from(esperada)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
 
 export async function criarWebhookEndpoint(url: string, secret: string, ambiente?: 'homologacao' | 'producao'): Promise<Record<string, unknown>> {
   // Cada token (ambiente) provavelmente só recebe eventos do próprio ambiente —
