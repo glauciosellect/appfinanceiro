@@ -115,12 +115,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: String(err) }, { status: 500 })
   }
 
-  if (retorno.erros && retorno.erros.length > 0) {
-    const erroMsg = retorno.erros.map(e => `[${e.codigo}] ${e.mensagem}`).join('; ')
-    console.error('[emitir-nfse] erro Fiscal Contora:', erroMsg)
-    return NextResponse.json({ ok: false, error: erroMsg, retorno }, { status: 422 })
-  }
-
   // A Contora processa em fila (draft -> dispatch -> autorizado/erro de forma
   // assíncrona) — o status inicial normalmente é "processando" e
   // app/api/nfse/sincronizar faz o polling até autorizar.
@@ -132,8 +126,13 @@ export async function POST(req: NextRequest) {
     error: 'erro',
     cancelled: 'cancelada',
   }
-  const status = statusMap[retorno.processing_status ?? retorno.status ?? ''] ?? 'processando'
-  const erro = retorno.erros?.map(e => `${e.codigo}: ${e.mensagem}`).join('; ')
+  const temErro = Boolean(retorno.erros && retorno.erros.length > 0)
+  // Toda tentativa é gravada, inclusive a rejeitada: sem isso uma recusa da
+  // Contora (422) não deixava rastro no app, só no console deles.
+  const status = temErro
+    ? 'erro'
+    : statusMap[retorno.processing_status ?? retorno.status ?? ''] ?? 'processando'
+  const erro = retorno.erros?.map(e => `[${e.codigo}] ${e.mensagem}`).join('; ')
 
   const enderecoTomador = [tomador_logradouro, tomador_numero, tomador_complemento, tomador_bairro]
     .filter(Boolean).join(', ')
@@ -179,6 +178,11 @@ export async function POST(req: NextRequest) {
 
   if (dbError) {
     console.error('Erro ao salvar NFS-e no banco:', dbError)
+  }
+
+  if (temErro) {
+    console.error('[emitir-nfse] erro Fiscal Contora:', erro)
+    return NextResponse.json({ ok: false, error: erro, retorno, nfse: nfseRow }, { status: 422 })
   }
 
   return NextResponse.json({ ok: true, status, retorno, nfse: nfseRow })
