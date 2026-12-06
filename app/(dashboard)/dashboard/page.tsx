@@ -14,6 +14,8 @@ import {
 import { CardAgora, CardResumo, DashTitulo, EstadoPainel, GraficoMovimento, Rosca, Secao, TabelaDetalhe, Esqueleto, CORES_CATEGORIA } from '@/components/dashboard/padrao'
 import { DrePro } from '@/components/dashboard/dre'
 import { montarDrePro } from '@/lib/dashboard/dre'
+import { cmvDoIntervalo } from '@/lib/dashboard/cmv'
+import { usePlan } from '@/lib/hooks/use-plan'
 import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import {
   baixarCsvTabela, calcularPeriodo, dentro, diasDoIntervalo, fmtDataCurta, paraISO,
@@ -54,6 +56,16 @@ export default function DashboardPage() {
   const [estoque, setEstoque] = useState<{ totalProdutos: number; abaixoMinimo: number; valorTotal: number } | null>(null)
 
   const per = useMemo(() => calcularPeriodo(periodo), [periodo])
+  const { isPremium } = usePlan()
+  const [cmv, setCmv] = useState<{ a: number; p: number } | null>(null)
+  useEffect(() => {
+    if (!isPremium) return
+    let vivo = true
+    Promise.all([cmvDoIntervalo(per.atual), cmvDoIntervalo(per.anterior)])
+      .then(([a, p]) => { if (vivo) setCmv(a.total > 0 || p.total > 0 ? { a: a.total, p: p.total } : null) })
+      .catch(() => { if (vivo) setCmv(null) })
+    return () => { vivo = false }
+  }, [isPremium, per])
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => {
@@ -286,7 +298,7 @@ export default function DashboardPage() {
 
       <Secao titulo="DRE gerencial" ancora="dre">
         {userId && (
-          <DrePro userId={userId} carregando={!ok} erro={null}
+          <DrePro userId={userId} carregando={!ok} erro={null} cmv={isPremium ? cmv : null}
             receitaA={calc?.recA ?? 0} receitaP={calc?.recP ?? 0} saidasA={calc?.saidasA ?? []} saidasP={calc?.saidasP ?? []}
             compA={calc?.compA} compP={calc?.compP}
             montar={montarDrePro} moeda={formatCurrency}
