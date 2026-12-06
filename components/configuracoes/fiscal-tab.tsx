@@ -27,6 +27,8 @@ interface FiscalConfig {
   mostrar_endereco?: boolean
   mostrar_telefone?: boolean
   mostrar_email?: boolean
+  nfse_im_no_cnc?: boolean
+  nfse_aliquota_total_sn?: number | null
 }
 
 export default function FiscalTab({ userId }: { userId: string }) {
@@ -44,13 +46,15 @@ export default function FiscalTab({ userId }: { userId: string }) {
   const [senhaCert, setSenhaCert] = useState('')
   const [arquivoCert, setArquivoCert] = useState<File | null>(null)
   const [salvandoOrcamento, setSalvandoOrcamento] = useState(false)
+  const [aliquotaTotalSn, setAliquotaTotalSn] = useState('')
+  const [salvandoNfseDados, setSalvandoNfseDados] = useState(false)
   const certInputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
 
   useEffect(() => {
     if (!userId) return
     Promise.all([
-      createClient().from('fiscal_config').select('habilita_nfse,habilita_nfe,contora_status,contora_erro,certificado_status,ativo,cnpj,numero_proximo_nfe,serie_nfe,numero_proximo_nfse,serie_nfse,logo_url,mostrar_logo,mostrar_cnpj,mostrar_endereco,mostrar_telefone,mostrar_email').eq('user_id', userId).single(),
+      createClient().from('fiscal_config').select('habilita_nfse,habilita_nfe,contora_status,contora_erro,certificado_status,ativo,cnpj,numero_proximo_nfe,serie_nfe,numero_proximo_nfse,serie_nfse,logo_url,mostrar_logo,mostrar_cnpj,mostrar_endereco,mostrar_telefone,mostrar_email,nfse_im_no_cnc,nfse_aliquota_total_sn').eq('user_id', userId).single(),
       createClient().from('perfil_empresa').select('cnpj_cpf, razao_social').eq('user_id', userId).single(),
     ]).then(([{ data: fiscal }, { data: perfil }]) => {
       if (fiscal) {
@@ -59,6 +63,7 @@ export default function FiscalTab({ userId }: { userId: string }) {
         setSerieNfe(fiscal.serie_nfe ?? '1')
         setNumeroProximoNfse(String(fiscal.numero_proximo_nfse ?? 1))
         setSerieNfse(fiscal.serie_nfse ?? 'RPS')
+        setAliquotaTotalSn(fiscal.nfse_aliquota_total_sn != null ? String(fiscal.nfse_aliquota_total_sn) : '')
       }
       setPerfilOk(!!(perfil?.cnpj_cpf && perfil?.razao_social))
       setLoading(false)
@@ -83,6 +88,39 @@ export default function FiscalTab({ userId }: { userId: string }) {
       toast('Erro ao salvar configurações do orçamento', 'error')
     } finally {
       setSalvandoOrcamento(false)
+    }
+  }
+
+  async function handleSalvarDadosNfse() {
+    setSalvandoNfseDados(true)
+    try {
+      const taxa = aliquotaTotalSn.trim() === '' ? null : Number(aliquotaTotalSn.replace(',', '.'))
+      if (taxa !== null && (!Number.isFinite(taxa) || taxa < 0 || taxa > 100)) {
+        toast('Informe um percentual entre 0 e 100', 'error')
+        return
+      }
+      const { error } = await createClient().from('fiscal_config').update({
+        nfse_im_no_cnc: config.nfse_im_no_cnc === true,
+        nfse_aliquota_total_sn: taxa,
+        updated_at: new Date().toISOString(),
+      }).eq('user_id', userId)
+      if (error) throw error
+      // Reenvia o cadastro da empresa para a Contora com os novos dados.
+      const res = await fetch('/api/fiscal/ativar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ habilita_nfse: config.habilita_nfse, habilita_nfe: config.habilita_nfe }),
+      })
+      const json = await res.json() as { ok?: boolean; contora_erro?: string; error?: string }
+      if (!res.ok || !json.ok) {
+        toast(json.contora_erro ?? json.error ?? 'Salvo, mas a Contora recusou o cadastro', 'error')
+        return
+      }
+      toast('Dados da NFS-e salvos e enviados à Contora!', 'success')
+    } catch {
+      toast('Erro ao salvar os dados da NFS-e', 'error')
+    } finally {
+      setSalvandoNfseDados(false)
     }
   }
 
@@ -294,6 +332,57 @@ export default function FiscalTab({ userId }: { userId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Dados fiscais da NFS-e (padrão nacional) */}
+      {config.habilita_nfse && isAtivo && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-5 w-5 text-green-600" />
+              Dados fiscais da NFS-e
+            </CardTitle>
+            <p className="text-sm text-gray-500">
+              Dois dados que o Emissor Nacional confere e que mais causam rejeição.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label>A prefeitura tem a sua inscrição municipal no CNC NFS-e?</Label>
+              <select
+                className="mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm"
+                value={config.nfse_im_no_cnc ? 'sim' : 'nao'}
+                onChange={e => setConfig(c => ({ ...c, nfse_im_no_cnc: e.target.value === 'sim' }))}
+              >
+                <option value="nao">Não (a inscrição municipal não vai na nota)</option>
+                <option value="sim">Sim (a inscrição municipal vai na nota)</option>
+              </select>
+              <p className="text-xs text-gray-400 mt-1">
+                Na dúvida, deixe em Não. Se marcar Sim sem estar no CNC, a nota volta com erro E0120.
+              </p>
+            </div>
+            <div>
+              <Label>Percentual total de tributos do Simples Nacional (%)</Label>
+              <Input
+                inputMode="decimal"
+                placeholder="Ex: 6"
+                value={aliquotaTotalSn}
+                onChange={e => setAliquotaTotalSn(e.target.value)}
+              />
+              <p className="text-xs text-gray-400 mt-1">
+                Só para quem é do Simples (ME/EPP): é a carga total da sua faixa no mês, não a alíquota de ISS. Confira no extrato do Simples (PGDAS-D).
+              </p>
+            </div>
+            <Button
+              className="w-full gap-2 bg-green-600 hover:bg-green-700 text-white"
+              onClick={handleSalvarDadosNfse}
+              disabled={salvandoNfseDados}
+            >
+              {salvandoNfseDados ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              Salvar e enviar à Contora
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Numeração NFS-e — só aparece se NFS-e estiver habilitada e módulo ativo */}
       {config.habilita_nfse && isAtivo && (

@@ -111,6 +111,12 @@ export interface CadastrarEmpresaParams {
   nfse_cnae_default?: string
   nfse_iss_rate_default?: number
   nfse_municipal_tax_code_default?: string
+  /** A prefeitura tem a IM da empresa registrada no CNC NFS-e? Se não, a IM não
+   * pode ir na DPS (rejeição E0120). Padrão: false. */
+  nfse_im_no_cnc?: boolean
+  /** Simples (ME/EPP): percentual total de tributos da faixa do Simples na
+   * competência (exigido pelo padrão nacional; sem ele, E0712). */
+  nfse_total_tax_rate_sn?: number
 }
 
 export interface ContoraEmpresaRetorno {
@@ -147,6 +153,12 @@ export async function cadastrarEmpresa(params: CadastrarEmpresaParams): Promise<
       nfse_cnae_default: params.nfse_cnae_default,
       nfse_iss_rate_default: params.nfse_iss_rate_default,
       nfse_municipal_tax_code_default: params.nfse_municipal_tax_code_default,
+      // A documentação cita nfse_municipal_registration_in_cnc e a mensagem
+      // de rejeição E0120 cita a variante por ambiente: mandamos as duas.
+      nfse_municipal_registration_in_cnc: params.nfse_im_no_cnc ?? false,
+      nfse_municipal_registration_in_cnc_producao: params.nfse_im_no_cnc ?? false,
+      nfse_municipal_registration_in_cnc_homologacao: params.nfse_im_no_cnc ?? false,
+      nfse_total_tax_rate_sn: params.regime_tributario === 'simples' ? params.nfse_total_tax_rate_sn : undefined,
     },
   }
 
