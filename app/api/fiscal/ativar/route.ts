@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   // o upsert abaixo não inclui esse campo pra não sobrescrever com vazio.
   const { data: configAtual } = await supabase
     .from('fiscal_config')
-    .select('codigo_municipio, ambiente')
+    .select('codigo_municipio, ambiente, nfse_im_no_cnc, nfse_aliquota_total_sn')
     .eq('user_id', user.id)
     .single()
 
@@ -98,6 +98,8 @@ export async function POST(req: NextRequest) {
       uf: perfil.uf,
       codigo_municipio: configAtual?.codigo_municipio ?? undefined,
       telefone: perfil.telefone,
+      nfse_im_no_cnc: configAtual?.nfse_im_no_cnc === true,
+      nfse_total_tax_rate_sn: configAtual?.nfse_aliquota_total_sn != null ? Number(configAtual.nfse_aliquota_total_sn) : undefined,
     })
   } catch (err) {
     await supabase.from('fiscal_config')
