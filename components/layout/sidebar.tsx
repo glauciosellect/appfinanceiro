@@ -24,6 +24,7 @@ import {
   Zap,
   Truck,
   GraduationCap,
+  FileSpreadsheet,
   Wallet,
   LifeBuoy, CalendarDays } from 'lucide-react'
 import { Logo } from '@/components/logo'
@@ -95,6 +96,7 @@ const navSections: NavSection[] = [
       { href: '/nfse',             label: 'NFS-e (Serviços)',     icon: Receipt   },
       { href: '/nfce',             label: 'NFC-e (Cupom Fiscal)', icon: Receipt },
       { href: '/nfe-entradas',     label: 'NF-e de Entrada',      icon: TrendingUp, color: 'green' },
+      { href: '/contabilidade',    label: 'Contabilidade',        icon: FileSpreadsheet },
       { href: '/tutorial-fiscal',  label: 'Tutorial Fiscal',      icon: GraduationCap },
     ],
     premium: true,
