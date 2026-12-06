@@ -284,7 +284,7 @@ export default function DashboardPage() {
         </div>
       </Secao>
 
-      <Secao titulo="DRE gerencial">
+      <Secao titulo="DRE gerencial" ancora="dre">
         {userId && (
           <DrePro userId={userId} carregando={!ok} erro={null}
             receitaA={calc?.recA ?? 0} receitaP={calc?.recP ?? 0} saidasA={calc?.saidasA ?? []} saidasP={calc?.saidasP ?? []}

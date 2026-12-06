@@ -26,6 +26,7 @@ import {
   GraduationCap,
   FileSpreadsheet,
   Wallet,
+  Scale,
   LifeBuoy, CalendarDays } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
@@ -61,6 +62,7 @@ const navSections: NavSection[] = [
     title: 'FINANCEIRO',
     items: [
       { href: '/fluxo-caixa',    label: 'Fluxo de Caixa',    icon: ArrowLeftRight },
+      { href: '/dashboard#dre',  label: 'DRE',               icon: Scale },
       { href: '/transactions',   label: 'Transações',        icon: List },
       { href: '/contas-receber', label: 'Contas a Receber',  icon: TrendingUp,   color: 'green' },
       { href: '/contas-pagar',   label: 'Contas a Pagar',    icon: TrendingDown, color: 'red'   },

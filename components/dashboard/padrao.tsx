@@ -129,10 +129,10 @@ export function DashTitulo({
 }
 
 // ── Seção ─────────────────────────────────────────────────────────────
-export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Secao({ titulo, children, ancora }: { titulo: string; children: ReactNode; ancora?: string }) {
   const id = useId()
   return (
-    <section className="space-y-3" aria-labelledby={id}>
+    <section id={ancora} className="space-y-3 scroll-mt-20" aria-labelledby={id}>
       <h2 id={id} className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--nc-text-secondary)]">{titulo}</h2>
       {children}
     </section>
