@@ -28,7 +28,7 @@ function Navbar() {
     <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5">
         <Link href="/" aria-label="SyncroMoney">
-          <Image src="/logo-transparente.png" alt="SyncroMoney" width={600} height={200} className="h-16 w-auto object-contain logo-img" priority />
+          <Image src="/logo-syncromoney-recortada.png" alt="SyncroMoney" width={445} height={110} className="h-10 w-auto object-contain logo-img sm:h-14" priority />
         </Link>
         <nav className="hidden items-center gap-7 md:flex">
           {NAV.map(({ href, label }) => (
@@ -59,7 +59,7 @@ function Footer() {
       <div className="mx-auto max-w-6xl px-5 py-10">
         <div className="flex flex-col gap-8 md:flex-row md:justify-between">
           <div className="flex flex-col gap-3">
-            <Image src="/logo-transparente.png" alt="SyncroMoney" width={600} height={200} className="h-10 w-auto object-contain logo-img" />
+            <Image src="/logo-syncromoney-recortada.png" alt="SyncroMoney" width={445} height={110} className="h-12 w-auto object-contain logo-img" />
             <p className="max-w-xs text-xs leading-relaxed text-[#6B7280]">
               Financeiro, orçamentos e PDV para MEI e Simples Nacional.
             </p>
