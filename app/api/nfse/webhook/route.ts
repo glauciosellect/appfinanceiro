@@ -11,6 +11,16 @@ import { interpretarEvento, podeAplicar, verificarAssinatura } from '@/lib/fisca
 // Responde 2xx em até 10 s; 4xx não é reenviado pela Contora.
 // A rota é pública no proxy.ts (a Contora não tem sessão): a proteção é a assinatura.
 export async function POST(req: NextRequest) {
+  try {
+    return await tratar(req)
+  } catch (err) {
+    // Exceção inesperada: 200 com log. 5xx repetido (15 seguidos) suspende o endpoint na Contora.
+    console.error('[contora-webhook] exceção inesperada (respondendo 200):', err)
+    return NextResponse.json({ ok: false, error: 'interno' })
+  }
+}
+
+async function tratar(req: NextRequest) {
   const rawBody = await req.text()
   const secret = process.env.CONTORA_WEBHOOK_SECRET ?? ''
 
@@ -91,7 +101,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ignorado: true })
   }
 
-  const { data: nota, error: dbError } = await supabase
+  const { error: dbError } = await supabase
     .from('nfse')
     .update({
       status: statusNfse,
@@ -101,26 +111,36 @@ export async function POST(req: NextRequest) {
       updated_at: agora,
     })
     .eq('id', atual.id)
-    .select('id, parceiro_empresa_id, referencia_externa, numero, tomador_razao_social, valor_servicos')
-    .single()
   if (dbError) {
     console.error('[contora-webhook] erro ao atualizar NFS-e:', dbError)
     return NextResponse.json({ ok: false, error: 'db' }, { status: 500 })
   }
 
   // Nota de parceiro externo (ex.: GestorBIM): repassa o resultado ao webhook_url dele.
-  if (nota?.parceiro_empresa_id) {
-    await encaminharWebhookParceiro(nota.parceiro_empresa_id, {
-      referenciaExterna: nota.referencia_externa,
-      notaId: nota.id,
-      status: statusNfse,
-      numeroNota: ev.numero,
-      linkPdf: null,
-      linkXml: null,
-      tomadorNome: nota.tomador_razao_social,
-      valor: nota.valor_servicos,
-      mensagemErro: ev.erro,
-    })
+  // Leitura separada e tolerante: o banco do SyncroMoney pode não ter as colunas
+  // de parceiro (migração 20260907_create_parceiros_api); sem elas não há parceiro
+  // a avisar e o webhook segue normalmente.
+  try {
+    const { data: p, error: pErr } = await supabase
+      .from('nfse')
+      .select('parceiro_empresa_id, referencia_externa, tomador_razao_social, valor_servicos')
+      .eq('id', atual.id)
+      .maybeSingle()
+    if (!pErr && p?.parceiro_empresa_id) {
+      await encaminharWebhookParceiro(p.parceiro_empresa_id as string, {
+        referenciaExterna: p.referencia_externa,
+        notaId: atual.id,
+        status: statusNfse,
+        numeroNota: ev.numero,
+        linkPdf: null,
+        linkXml: null,
+        tomadorNome: p.tomador_razao_social,
+        valor: p.valor_servicos,
+        mensagemErro: ev.erro,
+      })
+    }
+  } catch (err) {
+    console.error('[contora-webhook] falha ao avisar parceiro (ignorada):', err)
   }
 
   return NextResponse.json({ ok: true })
