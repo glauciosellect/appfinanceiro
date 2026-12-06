@@ -141,7 +141,14 @@ export const AJUDA_MENU_PADRAO: Record<string, AjudaMenu> = {
   '/nfce': {
     titulo: 'NFC-e (Cupom Fiscal)',
     oQueE: 'O cupom fiscal eletrônico para venda ao consumidor.',
-    oQueFaz: 'Ainda está em desenvolvimento. O espaço já está reservado no menu.',
+    oQueFaz: 'Guarda o CSC e emite o cupom das vendas do PDV Premium. Ainda em validação com nota real.',
+    premium: true,
+  },
+  '/contabilidade': {
+    titulo: 'Contabilidade',
+    oQueE: 'As planilhas do mês para o seu contador.',
+    oQueFaz: 'Escolha o mês e baixe a relação de notas, as vendas e serviços e o livro caixa. Abrem no Excel.',
+    dica: 'Mande ao contador até o dia combinado de cada mês.',
     premium: true,
   },
   '/nfe-entradas': {
