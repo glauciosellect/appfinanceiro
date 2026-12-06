@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/utils'
+import { normalizarCnaes, cnaeParaEmissao, type CnaeEmpresa } from '@/lib/fiscal/cnae'
 import { createClient } from '@/lib/supabase/client'
 import { SERVICOS_EMISSAO, idServico, resolverServico, complementoValido } from '@/lib/fiscal/nfse-catalogo'
 
@@ -16,6 +17,7 @@ interface ItemForm {
   codigoMunicipal: string
   codigoComplementarMunicipal: string
   avisoServico?: string | null
+  complementoPendente?: boolean
   idServico?: string
   cnae: string
   indop: string
@@ -52,10 +54,13 @@ export default function NovaNFSePage() {
     bairro: '', municipio: '', uf: '', cep: '',
   })
   const [municipioEmpresa, setMunicipioEmpresa] = useState<string | null>(null)
+  const [cnaes, setCnaes] = useState<CnaeEmpresa[]>([])
+  const [cnaeEscolhido, setCnaeEscolhido] = useState('')
   useEffect(() => {
     const sb = createClient()
-    sb.from('fiscal_config').select('codigo_municipio').maybeSingle().then(({ data }) => {
+    sb.from('fiscal_config').select('codigo_municipio,cnaes').maybeSingle().then(({ data }) => {
       if (data?.codigo_municipio) setMunicipioEmpresa(String(data.codigo_municipio))
+      setCnaes(normalizarCnaes(data?.cnaes))
     })
   }, [])
   const [dataCompetencia, setDataCompetencia] = useState(new Date().toISOString().split('T')[0])
@@ -118,9 +123,9 @@ export default function NovaNFSePage() {
   function selecionarServico(idx: number, codigo: string) {
     const svc = SERVICOS_EMISSAO.find(s => idServico(s) === codigo)
     if (svc) {
-      const r = resolverServico(svc, municipioEmpresa)
+      const r = resolverServico(svc, municipioEmpresa, cnaes.length > 0)
       setItens(itens.map((it, i) =>
-        i === idx ? { ...it, idServico: idServico(svc), codigoServico: svc.codigo, codigoMunicipal: svc.codigoNacional, codigoComplementarMunicipal: r.complemento, avisoServico: r.aviso, cnae: svc.cnae, indop: svc.indop ?? '', cClassTrib: svc.cClassTrib ?? '', nbs: svc.nbs ?? '', descricao: svc.descricao, aliquota: svc.aliquota } : it
+        i === idx ? { ...it, idServico: idServico(svc), codigoServico: svc.codigo, codigoMunicipal: svc.codigoNacional, codigoComplementarMunicipal: r.complemento, avisoServico: r.aviso, complementoPendente: r.complemento === '', cnae: svc.cnae, indop: svc.indop ?? '', cClassTrib: svc.cClassTrib ?? '', nbs: svc.nbs ?? '', descricao: svc.descricao, aliquota: svc.aliquota } : it
       ))
     }
   }
@@ -166,7 +171,7 @@ export default function NovaNFSePage() {
           codigo_servico:       itens[0].codigoServico,
           codigo_lc116:                    itens[0].codigoMunicipal || itens[0].codigoServico,
           codigo_complementar_municipal:   itens[0].codigoComplementarMunicipal || undefined,
-          codigo_cnae:                     itens[0].cnae || undefined,
+          codigo_cnae:                     cnaeParaEmissao(cnaes, cnaeEscolhido) || itens[0].cnae || undefined,
           codigo_indicador_operacao:        itens[0].indop || undefined,
           ibs_cbs_classificacao_tributaria: itens[0].cClassTrib || undefined,
           codigo_nbs:                       itens[0].nbs || undefined,
@@ -387,35 +392,40 @@ export default function NovaNFSePage() {
                   ))}
                 </select>
               </div>
-              {item.codigoServico && item.avisoServico && (
+              {item.codigoServico && cnaes.length > 1 && idx === 0 && (
+                <div className="flex items-center gap-2 text-xs text-gray-700">
+                  <label className="font-medium">CNAE da nota</label>
+                  <select
+                    className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs"
+                    value={cnaeParaEmissao(cnaes, cnaeEscolhido)}
+                    onChange={e => setCnaeEscolhido(e.target.value)}
+                  >
+                    {cnaes.map(c => (
+                      <option key={c.codigo} value={c.codigo}>{c.codigo}{c.principal ? ' (principal)' : ''} — {c.descricao}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {item.codigoServico && (item.avisoServico || item.complementoPendente) && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 space-y-2">
-                  <p>{item.avisoServico}</p>
-                  <div className="flex items-center gap-2">
-                    <label className="font-medium">CNAE (7 dígitos, opcional)</label>
-                    <Input
-                      className="h-8 w-28 bg-white"
-                      inputMode="numeric"
-                      maxLength={7}
-                      placeholder="0000000"
-                      value={item.cnae}
-                      onChange={e => updateItem(idx, 'cnae', e.target.value.replace(/\D/g, '').slice(0, 7))}
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label className="font-medium">Código municipal complementar (3 dígitos, opcional)</label>
-                    <Input
-                      className="h-8 w-20 bg-white"
-                      inputMode="numeric"
-                      maxLength={3}
-                      placeholder="000"
-                      value={item.codigoComplementarMunicipal}
-                      onChange={e => {
-                        const v = e.target.value.replace(/\D/g, '').slice(0, 3)
-                        updateItem(idx, 'codigoComplementarMunicipal', v)
-                      }}
-                    />
-                    {!complementoValido(item.codigoComplementarMunicipal) && <span className="text-red-600">Use exatamente 3 dígitos.</span>}
-                  </div>
+                  {item.avisoServico && <p>{item.avisoServico}</p>}
+                  {item.complementoPendente && (
+                    <div className="flex items-center gap-2">
+                      <label className="font-medium">Código municipal complementar (3 dígitos, avançado)</label>
+                      <Input
+                        className="h-8 w-20 bg-white"
+                        inputMode="numeric"
+                        maxLength={3}
+                        placeholder="000"
+                        value={item.codigoComplementarMunicipal}
+                        onChange={e => {
+                          const v = e.target.value.replace(/\D/g, '').slice(0, 3)
+                          updateItem(idx, 'codigoComplementarMunicipal', v)
+                        }}
+                      />
+                      {!complementoValido(item.codigoComplementarMunicipal) && <span className="text-red-600">Use exatamente 3 dígitos.</span>}
+                    </div>
+                  )}
                 </div>
               )}
               <div>

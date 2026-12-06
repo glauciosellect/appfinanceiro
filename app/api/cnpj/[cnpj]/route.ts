@@ -15,6 +15,7 @@ type Resultado = {
   telefone: string
   email: string
   situacao: string
+  cnaes?: Array<{ codigo: string; descricao: string; principal: boolean }>
 }
 
 async function fetchJson(url: string): Promise<{ status: number; data: any } | null> {
@@ -49,6 +50,12 @@ async function brasilApi(digits: string): Promise<Resultado | null> {
     telefone: d.ddd_telefone_1 ?? '',
     email: d.email ?? '',
     situacao: d.descricao_situacao_cadastral ?? '',
+    cnaes: [
+      ...(d.cnae_fiscal ? [{ codigo: String(d.cnae_fiscal), descricao: d.cnae_fiscal_descricao ?? '', principal: true }] : []),
+      ...((d.cnaes_secundarios ?? []) as Array<{ codigo: number | string; descricao?: string }>)
+        .filter((c) => c.codigo && String(c.codigo) !== '0')
+        .map((c) => ({ codigo: String(c.codigo), descricao: c.descricao ?? '', principal: false })),
+    ],
   }
 }
 
@@ -72,6 +79,12 @@ async function cnpjWs(digits: string): Promise<Resultado | null> {
     telefone: `${e.ddd1 ?? ''}${e.telefone1 ?? ''}`,
     email: e.email ?? '',
     situacao: e.situacao_cadastral ?? '',
+    cnaes: [
+      ...(e.atividade_principal?.id ? [{ codigo: String(e.atividade_principal.id), descricao: e.atividade_principal.descricao ?? '', principal: true }] : []),
+      ...((e.atividades_secundarias ?? []) as Array<{ id?: string; descricao?: string }>)
+        .filter((c) => c.id)
+        .map((c) => ({ codigo: String(c.id), descricao: c.descricao ?? '', principal: false })),
+    ],
   }
 }
 

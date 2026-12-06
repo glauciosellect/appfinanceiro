@@ -71,7 +71,7 @@ export const CATALOGO_NFSE: ServicoNfse[] = [
 /** Serviços que podem ser oferecidos para emissão. */
 export const SERVICOS_EMISSAO = CATALOGO_NFSE.filter((s) => s.situacao !== 'revisar')
 
-const AVISO_CNAE_NBS = 'Confira o CNAE e a NBS deste serviço com o seu contador ou com a prefeitura. O CNAE pode ser informado abaixo.'
+const AVISO_SEM_CNAE = 'Cadastre os CNAEs da sua empresa em Configurações > Fiscal. O CNAE é lido de lá, não precisa digitar na emissão.'
 
 export interface ResolucaoServico {
   /** complemento municipal (3 dígitos) a enviar, ou '' se não há um confirmado para este município */
@@ -81,16 +81,16 @@ export interface ResolucaoServico {
 }
 
 /** Decide o complemento e o aviso para um serviço, conforme o município da empresa (código IBGE). */
-export function resolverServico(servico: ServicoNfse, municipioIBGE?: string | null): ResolucaoServico {
+export function resolverServico(servico: ServicoNfse, municipioIBGE?: string | null, empresaTemCnae = true): ResolucaoServico {
   const doMunicipio = !!servico.complementoMunicipal && (!servico.complementoIBGE || servico.complementoIBGE === municipioIBGE)
-  const semCnaeNbs = !servico.cnae || !servico.nbs
+  const avisoCnae = empresaTemCnae ? '' : AVISO_SEM_CNAE + ' '
   if (servico.situacao === 'confirmado' && doMunicipio) {
-    return { complemento: servico.complementoMunicipal!, aviso: semCnaeNbs ? AVISO_CNAE_NBS : null }
+    return { complemento: servico.complementoMunicipal!, aviso: avisoCnae ? avisoCnae.trim() : null }
   }
   return {
     complemento: '',
     aviso:
-      (semCnaeNbs ? AVISO_CNAE_NBS + ' ' : '') +
+      avisoCnae +
       'Confirme com a sua prefeitura se este serviço exige o código municipal complementar (3 dígitos). ' +
       'Se a nota voltar com erro E0312 ou E0314, informe o código que a prefeitura indicar no campo abaixo e emita de novo.',
   }
