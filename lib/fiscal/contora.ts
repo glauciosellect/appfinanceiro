@@ -196,6 +196,23 @@ export async function enviarCertificado(
   return { ok: !erro, erro: erro ?? undefined }
 }
 
+/** Envia o CSC da NFC-e (id + token) à Contora. O token só passa por aqui, no servidor:
+ * nunca é gravado, logado nem devolvido ao navegador. */
+export async function atualizarCscEmpresa(
+  companyId: string,
+  csc: { csc_id: string; csc_token: string },
+  ambiente?: 'homologacao' | 'producao',
+): Promise<{ ok: boolean; erro?: string }> {
+  const res = await fetch(`${BASE_URL}/companies/${companyId}`, {
+    method: 'PATCH',
+    headers: authHeaders(ambiente),
+    body: JSON.stringify({ csc_id: csc.csc_id, csc_token: csc.csc_token }),
+  })
+  const json = await safeJson(res)
+  const erro = res.ok ? erroContora(json) : (erroContora(json) ?? `Contora respondeu ${res.status}`)
+  return { ok: !erro, erro: erro ?? undefined }
+}
+
 export async function consultarEmpresa(companyId: string, ambiente?: 'homologacao' | 'producao'): Promise<Record<string, unknown>> {
   const res = await fetch(`${BASE_URL}/companies/${companyId}`, { headers: authHeaders(ambiente) })
   return safeJson(res)
