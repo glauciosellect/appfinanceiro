@@ -264,7 +264,8 @@ export interface EmitirNFeParams {
   uf_destinatario?: string
   cep_destinatario?: string
   itens: ItemNFe[]
-  payments?: Array<{ method: string; amount: number }>
+  payments?: Array<{ method: string; amount: number; indicator?: number }>
+  idempotencyKey?: string
 }
 
 function montarPayloadNFe(params: EmitirNFeParams) {
@@ -322,7 +323,7 @@ function montarPayloadNFe(params: EmitirNFeParams) {
 export async function emitirNFe(params: EmitirNFeParams): Promise<ContoraRetorno & { documentId?: string }> {
   const draftRes = await fetch(`${BASE_URL}/companies/${params.companyId}/nfe/drafts`, {
     method: 'POST',
-    headers: authHeaders(params.ambiente),
+    headers: authHeaders(params.ambiente, params.idempotencyKey ? { 'Idempotency-Key': params.idempotencyKey } : undefined),
     body: JSON.stringify({
       document_type: params.documentType ?? 'nfe',
       environment: params.ambiente,
