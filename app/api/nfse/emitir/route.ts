@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   // Dados fiscais do prestador (por cliente — multi-tenant)
   const { data: fiscalConfig } = await supabase
     .from('fiscal_config')
-    .select('numero_proximo_nfse, serie_nfse, contora_company_id, ambiente')
+    .select('numero_proximo_nfse, serie_nfse, contora_company_id, ambiente, regime_tributario')
     .eq('user_id', user.id)
     .single()
 
@@ -67,6 +67,8 @@ export async function POST(req: NextRequest) {
     ? await buscarCodigoMunicipio(tomador_municipio, tomador_uf)
     : null
 
+  const regimeSimplesOuMei = ['simples', 'mei'].includes(String(fiscalConfig.regime_tributario ?? ''))
+
   const codigoLc116Digits: string = codigo_lc116 ? codigo_lc116.replace(/\D/g, '') : ''
 
   const payload = {
@@ -85,7 +87,9 @@ export async function POST(req: NextRequest) {
     tomador_cep,
     valor_servicos: Number(valor_servicos),
     iss_withheld: Boolean(iss_retido),
-    iss_rate: aliquota_iss ? Number(aliquota_iss) : undefined,
+    // Simples/MEI: o ISS é recolhido no DAS e a nota sai sem alíquota (como no
+    // Emissor Nacional). Mandar alíquota aqui só cria motivo de rejeição.
+    iss_rate: regimeSimplesOuMei ? undefined : aliquota_iss ? Number(aliquota_iss) : undefined,
     // codigo_lc116 aqui vem do catálogo de serviços do formulário (campo
     // codigoMunicipal) já como o cTribNac de 6 dígitos (item+subitem+
     // desdobramento) da tabela oficial do Sistema Nacional NFS-e — não é o
