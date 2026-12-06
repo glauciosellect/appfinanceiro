@@ -115,14 +115,12 @@ export const AJUDA_MENU_PADRAO: Record<string, AjudaMenu> = {
     titulo: 'PDV',
     oQueE: 'A frente de caixa para vender no balcão.',
     oQueFaz: 'Busca o produto por nome, código de barras ou PLU, monta a venda e recebe em dinheiro, cartão, Pix ou outras formas. O estoque baixa sozinho.',
-    dica: 'É preciso abrir o caixa antes da primeira venda do dia.',
-    premium: true,
+    dica: 'É preciso abrir o caixa antes da primeira venda do dia. No Intro e no Pro o PDV é de controle e não emite documento fiscal.',
   },
   '/caixa': {
     titulo: 'Caixa',
     oQueE: 'O controle do turno de caixa do PDV.',
     oQueFaz: 'Abre o caixa com o troco inicial, registra sangria e suprimento e fecha o turno com o relatório de fechamento.',
-    premium: true,
   },
   '/nfe': {
     titulo: 'NF-e (Produtos)',

@@ -74,8 +74,8 @@ const navSections: NavSection[] = [
       { href: '/orcamentos', label: 'Orçamentos',         icon: FileText },
       { href: '/recibos',    label: 'Recibos',            icon: Receipt },
       { href: '/agenda',     label: 'Agenda de serviços', icon: CalendarDays },
-      { href: '/pdv',        label: 'PDV',                icon: ShoppingCart, premium: true },
-      { href: '/caixa',      label: 'Caixa',              icon: Wallet,       premium: true },
+      { href: '/pdv',        label: 'PDV',                icon: ShoppingCart },
+      { href: '/caixa',      label: 'Caixa',              icon: Wallet },
     ],
   },
   {
