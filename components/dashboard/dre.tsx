@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, Download, Info, SlidersHorizontal, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { baixarCsvTabela, variacaoPct } from '@/lib/dashboard/periodo'
-import { GRUPOS_DRE, grupoDe, pctDe, sugerirGrupo, type GrupoDre, type LinhaDre, type Mapa, type RegimeDre } from '@/lib/dashboard/dre'
+import { type CmvReal, GRUPOS_DRE, grupoDe, pctDe, sugerirGrupo, type GrupoDre, type LinhaDre, type Mapa, type RegimeDre } from '@/lib/dashboard/dre'
 import { Esqueleto, EstadoPainel } from '@/components/dashboard/padrao'
 
 const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nc-primary)]'
@@ -193,8 +193,10 @@ function lerMapa(chave: string): Mapa {
   } catch { return {} }
 }
 
-export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, compA, compP, montar, ...resto }: {
+export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, compA, compP, cmv, montar, ...resto }: {
   userId: string
+  /** só Premium: CMV real do PDV nos dois períodos; sem ele o custo é o que foi pago */
+  cmv?: { a: number; p: number } | null
   /** dados por competência; sem eles só o regime de caixa é oferecido */
   compA?: { receita: number; saidas: { categoria: string; valor: number }[] }
   compP?: { receita: number; saidas: { categoria: string; valor: number }[] }
@@ -202,7 +204,7 @@ export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, compA, co
   receitaP: number
   saidasA: { categoria: string; valor: number }[]
   saidasP: { categoria: string; valor: number }[]
-  montar: (a: { receita: number; saidas: { categoria: string; valor: number }[] }, p: { receita: number; saidas: { categoria: string; valor: number }[] }, m: Mapa, regime: RegimeDre) => LinhaDre[]
+  montar: (a: { receita: number; saidas: { categoria: string; valor: number }[] }, p: { receita: number; saidas: { categoria: string; valor: number }[] }, m: Mapa, regime: RegimeDre, cmv?: CmvReal) => LinhaDre[]
   moeda: (v: number) => string
   rotuloAtual: string
   rotuloAnterior: string
@@ -218,6 +220,7 @@ export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, compA, co
     try { window.localStorage.setItem(chave, JSON.stringify(m)) } catch { /* sem armazenamento: vale só nesta sessão */ }
   }
   const temComp = !!compA && !!compP
+  const [custoPago, setCustoPago] = useState(false)
   const [regime, setRegime] = useState<RegimeDre>('competencia')
   const r: RegimeDre = temComp ? regime : 'caixa'
   const a = r === 'competencia' ? compA! : { receita: receitaA, saidas: saidasA }
@@ -236,7 +239,16 @@ export function DrePro({ userId, receitaA, receitaP, saidasA, saidasP, compA, co
   return (
     <DreGerencial {...resto} regime={r}
       aviso={r === 'competencia' ? 'Receita e despesas pela data de competência (quando a venda ou o custo ocorreu), agrupadas por categoria, mesmo sem pagamento.' : 'Receita pela data do recebimento e despesas pela data do pagamento, agrupadas por categoria.'}
-      linhas={montar(a, p, mapa, r)}
-      ajuste={<>{seletor}<AjusteCategorias categorias={categorias} mapa={mapa} onMapa={salvar} /></>} />
+      linhas={montar(a, p, mapa, r, cmv ? { a: cmv.a, p: cmv.p, usar: !custoPago } : undefined)}
+      ajuste={<>{seletor}{cmv && (
+        <div role="group" aria-label="Base do custo" className="mt-3 ml-2 inline-flex rounded-lg border border-[var(--nc-border)] p-0.5 text-xs">
+          {([false, true] as const).map((x) => (
+            <button key={String(x)} onClick={() => setCustoPago(x)} aria-pressed={custoPago === x}
+              className={cn('min-h-11 sm:min-h-8 rounded-md px-3 font-medium', FOCO, custoPago === x ? 'bg-[var(--nc-primary)] text-white' : 'text-[var(--nc-text-secondary)] hover:bg-[var(--nc-surface-muted)]')}>
+              {x ? 'Custo pago' : 'CMV real'}
+            </button>
+          ))}
+        </div>
+      )}<AjusteCategorias categorias={categorias} mapa={mapa} onMapa={salvar} /></>} />
   )
 }

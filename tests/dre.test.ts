@@ -79,3 +79,25 @@ describe('sugerirGrupo: palavra solta "das"', () => {
     expect(sugerirGrupo('Impostos (DAS)')).toBe('deducoes')
   })
 })
+
+describe('classificação corrigida e CMV real', () => {
+  it('manutenção de equipamento e taxa de máquina de cartão não ficam fora do resultado', () => {
+    expect(sugerirGrupo('Manutenção de equipamentos')).toBe('despesas')
+    expect(sugerirGrupo('Aluguel de máquina de cartão')).toBe('financeiro')
+    expect(sugerirGrupo('Compra de equipamento')).toBe('fora')
+    expect(sugerirGrupo('Aquisição de máquina')).toBe('fora')
+    expect(sugerirGrupo('Retirada de sócio')).toBe('fora')
+    expect(sugerirGrupo('Pró-labore')).toBe('despesas')
+  })
+  it('com CMV real o custo vem do CMV e o pago vira informação fora do resultado', () => {
+    const a = { receita: 1000, saidas: [{ categoria: 'Mercadoria', valor: 600 }, { categoria: 'Aluguel', valor: 100 }] }
+    const p = { receita: 0, saidas: [] }
+    const pago = montarDrePro(a, p, {}, 'caixa')
+    const real = montarDrePro(a, p, {}, 'caixa', { a: 300, p: 0, usar: true })
+    expect(pago.find((l) => l.id === 'resultado')!.valor).toBe(300)
+    expect(real.find((l) => l.id === 'resultado')!.valor).toBe(600)
+    expect(real.find((l) => l.id === 'custos')!.valor).toBe(300)
+    expect(real.find((l) => l.id === 'compras')!.valor).toBe(600)
+    expect(montarDrePro(a, p, {}, 'caixa', { a: 300, p: 0, usar: false }).find((l) => l.id === 'resultado')!.valor).toBe(300)
+  })
+})
