@@ -14,9 +14,11 @@ export const metadata: Metadata = {
 }
 
 const NAV = [
-  { href: '#versoes', label: 'Versões' },
+  { href: '#intro', label: 'INTRO' },
+  { href: '#pro', label: 'PRO' },
+  { href: '#premium', label: 'PREMIUM' },
   { href: '#orcamentos', label: 'Orçamentos' },
-  { href: '#comparar', label: 'Comparar' },
+  { href: '#dashboard', label: 'Dashboard' },
   { href: '#precos', label: 'Preços' },
   { href: '#duvidas', label: 'Dúvidas' },
 ]
@@ -65,7 +67,7 @@ function Footer() {
           </div>
           <div className="grid grid-cols-2 gap-10">
             {[
-              { title: 'Produto', items: [{ label: 'Versões', href: '#versoes' }, { label: 'Comparar', href: '#comparar' }, { label: 'Preços', href: '#precos' }, { label: 'Entrar', href: '/login' }] },
+              { title: 'Produto', items: [{ label: 'INTRO', href: '#intro' }, { label: 'PRO', href: '#pro' }, { label: 'PREMIUM', href: '#premium' }, { label: 'Comparar', href: '#comparar' }, { label: 'Preços', href: '#precos' }, { label: 'Entrar', href: '/login' }] },
               { title: 'Legal', items: [{ label: 'Privacidade', href: '/privacidade' }, { label: 'Termos', href: '/termos' }, { label: 'Cookies', href: '/cookies' }] },
             ].map(({ title, items }) => (
               <div key={title}>

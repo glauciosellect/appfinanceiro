@@ -15,8 +15,14 @@ import {
   Wrench,
   HardHat,
   Briefcase,
+  Calculator,
+  FileSearch,
+  BarChart3,
+  LineChart,
+  Layers,
 } from 'lucide-react'
 import { BotaoTesteGratis } from '@/components/marketing/escolha-versao'
+import { DashboardDemo } from '@/components/marketing/dashboard-demo'
 import { AVISO_PDV_CURTO } from '@/lib/pdv/aviso'
 import {
   NOTA_TABELA,
@@ -129,6 +135,10 @@ const FAQ = [
     r: 'NF-e (produtos), NFC-e (cupom fiscal no PDV) e NFS-e (serviços), todas para MEI e Simples Nacional. A NFS-e e a NFC-e estão em validação com clientes reais.',
   },
   { p: 'Serve para MEI e Simples Nacional?', r: 'Sim. O SyncroMoney atende MEI e Simples Nacional.' },
+  {
+    p: 'A leitura do projeto em PDF por IA acerta tudo?',
+    r: 'Não. Ela lê o projeto, conta o que dá para contar e entrega uma lista como rascunho. O que ficou incerto vira observação. Você confere, ajusta e informa os preços antes de usar. No PRO e no PREMIUM são 2 leituras por mês.',
+  },
   { p: 'Preciso de certificado digital?', r: 'Para emitir notas fiscais, sim (certificado A1 da sua empresa). Para o resto do sistema, não.' },
   { p: 'O cliente precisa instalar algo para aprovar o orçamento?', r: 'Não. Ele abre o link no celular, confere e assina com o dedo.' },
   { p: 'Funciona sem internet?', r: 'Não. O SyncroMoney precisa de internet.' },
@@ -167,7 +177,7 @@ export function LandingPageContent() {
               { n: 'PRO', t: 'Gestão financeira completa', c: 'border-[#BFDBFE]' },
               { n: 'PREMIUM', t: 'Tudo, com PDV fiscal e notas fiscais', c: 'border-[#111827]' },
             ].map((v) => (
-              <a key={v.n} href="#versoes" className={`rounded-2xl border-2 ${v.c} bg-white p-5 shadow-sm transition-shadow hover:shadow-md`}>
+              <a key={v.n} href={`#${v.n.toLowerCase()}`} className={`rounded-2xl border-2 ${v.c} bg-white p-5 shadow-sm transition-shadow hover:shadow-md`}>
                 <p className="text-sm font-black tracking-wider text-[#111827]">{v.n}</p>
                 <p className="mt-1 text-sm text-[#374151]">{v.t}</p>
               </a>
@@ -177,7 +187,7 @@ export function LandingPageContent() {
       </section>
 
       {/* 2. HELENA COM O CLIENTE */}
-      <section id="helena" className="bg-[#F0FDF4]">
+      <section id="helena" className="scroll-mt-32 bg-[#F0FDF4]">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:py-24 lg:grid-cols-2">
           <div>
             <Eyebrow>Conheça a Helena</Eyebrow>
@@ -207,7 +217,7 @@ export function LandingPageContent() {
       </section>
 
       {/* 3. AS 3 VERSÕES */}
-      <section id="versoes" className="bg-white">
+      <section id="versoes" className="scroll-mt-32 bg-white">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
           <div className="mx-auto max-w-3xl text-center">
             <Eyebrow>As versões</Eyebrow>
@@ -225,11 +235,7 @@ export function LandingPageContent() {
                   }`}
                 >
                   <p className={`text-sm font-black tracking-widest ${premium ? 'text-[#34D399]' : 'text-[#059669]'}`}>{v.nome}</p>
-                  <p className="mt-2 text-3xl font-black">
-                    {v.preco}
-                    <span className={`text-base font-medium ${premium ? 'text-gray-300' : 'text-[#6B7280]'}`}>/mês</span>
-                  </p>
-                  <p className="mt-3 text-lg font-bold">{v.para}</p>
+                  <p className="mt-3 text-xl font-black">{v.para}</p>
                   <p className={`mt-1 text-sm ${premium ? 'text-gray-300' : 'text-[#6B7280]'}`}>{v.resumo}</p>
                   <ul className="mt-5 flex-1 space-y-3">
                     {v.itens.map((i) => (
@@ -244,12 +250,12 @@ export function LandingPageContent() {
                       {v.aviso}
                     </p>
                   )}
-                  <Link href={registro(v.id)} className={`${premium ? 'bg-[#059669] hover:bg-[#047857] text-white' : 'bg-[#111827] hover:bg-black text-white'} mt-6 inline-flex h-12 items-center justify-center rounded-xl text-base font-bold transition-colors`}>
-                    Começar 14 dias grátis
-                  </Link>
-                  <a href="#comparar" className={`mt-3 text-center text-sm font-semibold ${premium ? 'text-[#34D399]' : 'text-[#2563EB]'} hover:underline`}>
-                    Ver tudo na tabela
+                  <a href={`#${v.id}`} className={`${premium ? 'bg-[#059669] hover:bg-[#047857] text-white' : 'bg-[#111827] hover:bg-black text-white'} mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-xl text-base font-bold transition-colors`}>
+                    Ver tudo o que o {v.nome} faz <ArrowRight className="h-4 w-4" />
                   </a>
+                  <Link href={registro(v.id)} className={`mt-3 text-center text-sm font-semibold ${premium ? 'text-[#34D399]' : 'text-[#2563EB]'} hover:underline`}>
+                    Testar 14 dias grátis
+                  </Link>
                 </article>
               )
             })}
@@ -257,8 +263,54 @@ export function LandingPageContent() {
         </div>
       </section>
 
+
+      {/* 3b. DETALHE DE CADA VERSÃO: tudo o que ela faz (sem preço) */}
+      {VERSOES_LANDING.map((v) => {
+        const premium = v.id === 'premium'
+        const grupos = TABELA_VERSOES.map((g) => ({
+          titulo: g.titulo,
+          linhas: g.linhas.filter((l) => l[v.id] !== false),
+        })).filter((g) => g.linhas.length > 0)
+        return (
+          <section key={v.id} id={v.id} className={premium ? 'scroll-mt-32 bg-[#111827]' : v.id === 'pro' ? 'scroll-mt-32 bg-[#F9FAFB]' : 'scroll-mt-32 bg-white'}>
+            <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+              <div className="max-w-3xl">
+                <span className={`inline-block rounded-full px-3 py-1 text-xs font-black uppercase tracking-widest ${premium ? 'bg-white/10 text-[#34D399]' : 'bg-[#ECFDF5] text-[#047857]'}`}>{v.nome}</span>
+                <h2 className={`mt-4 text-3xl font-black leading-tight tracking-tight sm:text-4xl ${premium ? 'text-white' : 'text-[#111827]'}`}>{v.para}</h2>
+                <p className={`mt-3 text-lg ${premium ? 'text-gray-300' : 'text-[#374151]'}`}>{v.resumo}</p>
+              </div>
+              <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {grupos.map((g) => (
+                  <div key={g.titulo} className={`rounded-2xl border p-5 ${premium ? 'border-white/10 bg-white/5' : 'border-[#E5E7EB] bg-white'}`}>
+                    <p className={`text-xs font-bold uppercase tracking-wider ${premium ? 'text-[#34D399]' : 'text-[#047857]'}`}>{g.titulo}</p>
+                    <ul className="mt-3 space-y-2.5">
+                      {g.linhas.map((l) => {
+                        const nota = l[v.id]
+                        return (
+                          <li key={l.nome} className={`flex items-start gap-2.5 text-sm ${premium ? 'text-gray-100' : 'text-[#374151]'}`}>
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={3} />
+                            <span>{l.nome}{typeof nota === 'string' && <em className={`ml-1 not-italic text-xs font-semibold ${premium ? 'text-[#34D399]' : 'text-[#6B7280]'}`}>({nota})</em>}</span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              {v.aviso && (
+                <p className={`mt-6 rounded-lg px-4 py-3 text-sm font-medium ${premium ? 'bg-white/10 text-gray-200' : 'bg-amber-50 text-amber-900'}`}>{v.aviso}</p>
+              )}
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href={registro(v.id)} className={BTN_VERDE}>Testar o {v.nome} por 14 dias grátis</Link>
+                <a href="#comparar" className={premium ? 'inline-flex h-12 items-center justify-center rounded-xl border border-white/30 px-6 text-base font-semibold text-white hover:border-[#34D399]' : BTN_BORDA}>Comparar as versões</a>
+              </div>
+            </div>
+          </section>
+        )
+      })}
+
       {/* 4. ORÇAMENTOS (bloco-slide da Helena) */}
-      <section id="orcamentos" className="bg-[#EFF6FF]">
+      <section id="orcamentos" className="scroll-mt-32 bg-[#EFF6FF]">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
           <div className="grid items-center gap-10 lg:grid-cols-2">
             <div className="order-2 lg:order-1">
@@ -293,8 +345,165 @@ export function LandingPageContent() {
         </div>
       </section>
 
+
+      {/* 4b. CÁLCULO */}
+      <section id="calculo" className="scroll-mt-32 bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Eyebrow>Cálculo do orçamento</Eyebrow>
+            <Titulo className="mt-4">Você não precisa mais fazer a conta no papel.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">
+              Informe as medidas ou envie o projeto. O SyncroMoney calcula materiais, mão de obra e margem e monta as linhas do orçamento.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border-2 border-[#A7F3D0] bg-[#F0FDF4] p-7">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#059669] text-white"><Calculator className="h-6 w-6" /></span>
+              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#047857]">INTRO, PRO e PREMIUM</p>
+              <h3 className="mt-1 text-2xl font-black text-[#111827]">Cálculo por ofício, com as suas medidas</h3>
+              <p className="mt-3 text-[#374151]">Você digita o que mediu ou contou (pontos de tomada e de luz, câmeras, metros de parede, área a pintar) e o sistema calcula o resto.</p>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#374151]">
+                {[
+                  'Eletricista, CFTV e alarme, ar-condicionado, pintura, gesso, alvenaria e serralheria.',
+                  'Materiais, mão de obra e margem calculados para você, direto nas linhas do orçamento.',
+                  'Os rendimentos de material são editáveis: ajuste ao seu jeito de trabalhar.',
+                  'Opcional: se preferir, monte o orçamento sem usar o cálculo.',
+                ].map((t) => (
+                  <li key={t} className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" strokeWidth={3} />{t}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border-2 border-[#111827] bg-[#111827] p-7 text-white">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#059669] text-white"><FileSearch className="h-6 w-6" /></span>
+              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#34D399]">PRO e PREMIUM</p>
+              <h3 className="mt-1 text-2xl font-black">Cálculo a partir do projeto, com IA</h3>
+              <p className="mt-3 text-gray-200">Envie o PDF do projeto (elétrico ou de CFTV e alarme). A IA conta os itens que aparecem no projeto e monta a lista para você.</p>
+              <ul className="mt-4 space-y-2.5 text-sm text-gray-200">
+                {[
+                  'Pontos de luz, tomadas, interruptores, quadros, câmeras, sensores e metros indicados no projeto.',
+                  'A lista vem como rascunho: você confere, ajusta, informa os preços e só então leva ao orçamento.',
+                  'O que a IA não tiver certeza vira observação, em vez de número inventado.',
+                  '2 leituras de projeto por mês em cada versão.',
+                ].map((t) => (
+                  <li key={t} className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={3} />{t}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p className="mt-6 text-center text-sm text-[#6B7280]">Cálculos e leituras são uma ajuda. Confira os valores antes de enviar ao cliente.</p>
+        </div>
+      </section>
+
+      {/* 4c. PERGUNTAS E VANTAGENS (orçamentos) */}
+      <section id="vantagens" className="scroll-mt-32 bg-[#F9FAFB]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Eyebrow>Antes de escolher</Eyebrow>
+            <Titulo className="mt-4">Faça estas perguntas a qualquer sistema de orçamentos.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">Veja o que o SyncroMoney responde a cada uma.</p>
+          </div>
+          <div className="mt-12 grid gap-4 md:grid-cols-2">
+            {[
+              { q: 'O cliente aprova pelo celular, sem instalar nada?', a: 'Sim. Ele abre o link, confere e assina com o dedo.' },
+              { q: 'Eu sei quando ele abriu, aprovou ou recusou?', a: 'Sim. O sistema avisa você, e o orçamento tem validade.' },
+              { q: 'Dá para cobrar o sinal por Pix no próprio orçamento?', a: 'Sim. Pix com QR Code, e o sinal e as parcelas viram conta a receber.' },
+              { q: 'Vou saber se tenho lucro antes de enviar?', a: 'Sim. Lucro e margem aparecem no orçamento, com aviso de prejuízo.' },
+              { q: 'Tem modelos prontos para o meu ofício?', a: 'Sim. São 9 ofícios, com cálculo opcional.' },
+              { q: 'Consigo orçar a partir do projeto em PDF?', a: 'No PRO e no PREMIUM, sim: a IA lista os itens do projeto e você confere.' },
+              { q: 'O orçamento aprovado vira ordem de serviço, agenda e recibo?', a: 'Sim, tudo no mesmo lugar.' },
+              { q: 'O orçamento conversa com o meu financeiro?', a: 'Sim. Vira conta a receber, entra no caixa e aparece no DRE. Nada de lançar duas vezes.' },
+              { q: 'E se eu precisar emitir nota fiscal?', a: 'No PREMIUM você emite no mesmo sistema (NF-e, NFC-e e NFS-e; as duas últimas em validação), para MEI e Simples Nacional.' },
+            ].map(({ q, a }) => (
+              <div key={q} className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+                <p className="font-bold text-[#111827]">{q}</p>
+                <p className="mt-2 flex items-start gap-2 text-sm text-[#374151]"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" strokeWidth={3} />{a}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12 rounded-2xl bg-[#059669] p-8 text-white">
+            <h3 className="text-2xl font-black sm:text-3xl">Por que contratar o SyncroMoney</h3>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { t: 'Tudo num lugar só', d: 'Orçamento, financeiro, estoque, PDV e notas fiscais no mesmo sistema. Sem lançar duas vezes.' },
+                { t: 'Feito para o seu negócio', d: 'Modelos e cálculos por ofício, para MEI e Simples Nacional.' },
+                { t: 'Preço fixo e claro', d: 'A partir de R$ 57,90 por mês, sem fidelidade.' },
+                { t: 'Cresce com você', d: 'Comece no INTRO e suba para o PRO ou o PREMIUM sem trocar de sistema.' },
+              ].map(({ t, d }) => (
+                <div key={t}>
+                  <p className="font-bold">{t}</p>
+                  <p className="mt-1 text-sm text-[#D1FAE5]">{d}</p>
+                </div>
+              ))}
+            </div>
+            <BotaoTesteGratis size="lg" className="mt-8 inline-flex h-12 items-center justify-center rounded-xl bg-white px-6 text-base font-bold text-[#047857] hover:bg-[#ECFDF5]">
+              Testar 14 dias grátis
+            </BotaoTesteGratis>
+          </div>
+        </div>
+      </section>
+
+      {/* 4d. DASHBOARD */}
+      <section id="dashboard" className="scroll-mt-32 bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Eyebrow>Dashboard</Eyebrow>
+            <Titulo className="mt-4">Veja o seu negócio de relance.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">
+              Quanto entrou, quanto saiu e para onde foi o dinheiro, em gráficos que respondem ao toque. Experimente: passe o mouse ou toque nas barras.
+            </p>
+          </div>
+          <div className="mx-auto mt-12 max-w-4xl">
+            <DashboardDemo />
+          </div>
+          <div className="mx-auto mt-8 grid max-w-4xl gap-4 sm:grid-cols-3">
+            {[
+              { i: BarChart3, t: 'Gráficos que detalham', d: 'Clique e veja o detalhe por categoria, mês a mês.' },
+              { i: LineChart, t: 'Resultado do período', d: 'Receitas, despesas e resultado sempre à vista.' },
+              { i: Layers, t: 'Do resumo à tabela', d: 'Do gráfico você chega aos lançamentos que o formaram.' },
+            ].map(({ i: Icon, t, d }) => (
+              <div key={t} className="rounded-2xl border border-[#E5E7EB] p-5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#059669]"><Icon className="h-5 w-5" /></span>
+                <p className="mt-3 font-bold text-[#111827]">{t}</p>
+                <p className="mt-1 text-sm text-[#374151]">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4e. DRE */}
+      <section id="dre" className="scroll-mt-32 bg-[#EFF6FF]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Eyebrow>DRE</Eyebrow>
+            <Titulo className="mt-4">O DRE cresce junto com a sua empresa.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">O Demonstrativo de Resultado mostra se o seu negócio dá lucro. Em cada versão, no nível certo.</p>
+          </div>
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {[
+              { n: 'INTRO', t: 'DRE básico', d: 'O essencial para saber se sobrou dinheiro.', itens: ['Receitas e despesas do período', 'Resultado por regime de caixa (o que entrou e saiu)', 'Está no menu Financeiro'], c: 'border-[#A7F3D0]' },
+              { n: 'PRO', t: 'DRE intermediário', d: 'O mesmo DRE, com a visão que o dono de empresa precisa.', itens: ['Tudo do DRE básico', 'Alternância entre Competência e Caixa', 'Veja o resultado pelo mês em que a venda aconteceu ou pelo mês em que o dinheiro entrou'], c: 'border-[#BFDBFE]' },
+              { n: 'PREMIUM', t: 'DRE completo', d: 'Para quem vende produtos e precisa saber o custo real.', itens: ['Tudo do DRE intermediário', 'CMV real: o custo das mercadorias vendidas no PDV', 'Alterna entre CMV real e custo pago'], c: 'border-[#111827]' },
+            ].map((d) => (
+              <div key={d.n} className={`rounded-2xl border-2 ${d.c} bg-white p-7`}>
+                <p className="text-sm font-black tracking-widest text-[#059669]">{d.n}</p>
+                <h3 className="mt-1 text-2xl font-black text-[#111827]">{d.t}</h3>
+                <p className="mt-2 text-sm text-[#6B7280]">{d.d}</p>
+                <ul className="mt-4 space-y-2.5 text-sm text-[#374151]">
+                  {d.itens.map((i) => (
+                    <li key={i} className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" strokeWidth={3} />{i}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm text-[#6B7280]">O DRE do SyncroMoney é gerencial, para você decidir melhor. Não é documento contábil e não substitui o seu contador.</p>
+        </div>
+      </section>
+
       {/* 5. TABELA COMPARATIVA */}
-      <section id="comparar" className="bg-white">
+      <section id="comparar" className="scroll-mt-32 bg-white">
         <div className="mx-auto max-w-5xl px-5 py-16 sm:py-24">
           <div className="text-center">
             <Titulo>Veja o que cada versão tem.</Titulo>
@@ -310,7 +519,6 @@ export function LandingPageContent() {
                   {VERSOES_LANDING.map((v) => (
                     <th key={v.id} scope="col" className="px-3 py-4 text-center">
                       <span className="block text-sm font-black tracking-wider text-[#111827]">{v.nome}</span>
-                      <span className="block text-xs font-medium text-[#6B7280]">{v.preco}/mês</span>
                     </th>
                   ))}
                 </tr>
@@ -346,30 +554,8 @@ export function LandingPageContent() {
         </div>
       </section>
 
-      {/* 6. PREÇOS */}
-      <section id="precos" className="bg-[#F9FAFB]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
-          <div className="text-center">
-            <Titulo>Preço simples. Sem fidelidade.</Titulo>
-            <p className="mt-4 text-lg text-[#374151]">Pagamento mensal. 14 dias grátis em qualquer versão, sem cartão para testar.</p>
-          </div>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {VERSOES_LANDING.map((v) => (
-              <div key={v.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-7 text-center shadow-sm">
-                <p className="text-sm font-black tracking-widest text-[#059669]">{v.nome}</p>
-                <p className="mt-3 text-4xl font-black text-[#111827]">{v.preco}</p>
-                <p className="text-sm text-[#6B7280]">por mês</p>
-                <p className="mt-3 text-sm font-medium text-[#374151]">{v.para}</p>
-                <Link href={registro(v.id)} className={`${BTN_VERDE} mt-6 w-full`}>Começar 14 dias grátis</Link>
-              </div>
-            ))}
-          </div>
-          <p className="mt-6 text-center text-sm text-[#6B7280]">Pagamento por Pix ou cartão, pelo Asaas. Os termos estão em <Link href="/termos" className="underline">Termos de uso</Link>.</p>
-        </div>
-      </section>
-
       {/* 7. PDV: NÃO FISCAL x FISCAL */}
-      <section id="pdv" className="bg-white">
+      <section id="pdv" className="scroll-mt-32 bg-white">
         <div className="mx-auto max-w-5xl px-5 py-16 sm:py-24">
           <div className="text-center">
             <Titulo>PDV: entenda a diferença.</Titulo>
@@ -391,7 +577,7 @@ export function LandingPageContent() {
       </section>
 
       {/* 8. PARA QUEM É */}
-      <section id="para-quem" className="bg-[#F0FDF4]">
+      <section id="para-quem" className="scroll-mt-32 bg-[#F0FDF4]">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
           <div className="mx-auto max-w-3xl text-center">
             <Titulo>Feito para MEI e Simples Nacional.</Titulo>
@@ -417,7 +603,7 @@ export function LandingPageContent() {
       </section>
 
       {/* 9. FAQ */}
-      <section id="duvidas" className="bg-white">
+      <section id="duvidas" className="scroll-mt-32 bg-white">
         <div className="mx-auto max-w-3xl px-5 py-16 sm:py-24">
           <Titulo className="text-center">Perguntas frequentes</Titulo>
           <div className="mt-10 divide-y divide-[#E5E7EB] rounded-2xl border border-[#E5E7EB]">
@@ -431,6 +617,28 @@ export function LandingPageContent() {
               </details>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 6. PREÇOS */}
+      <section id="precos" className="scroll-mt-32 bg-[#F9FAFB]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="text-center">
+            <Titulo>Preço simples. Sem fidelidade.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">Pagamento mensal. 14 dias grátis em qualquer versão, sem cartão para testar.</p>
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {VERSOES_LANDING.map((v) => (
+              <div key={v.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-7 text-center shadow-sm">
+                <p className="text-sm font-black tracking-widest text-[#059669]">{v.nome}</p>
+                <p className="mt-3 text-4xl font-black text-[#111827]">{v.preco}</p>
+                <p className="text-sm text-[#6B7280]">por mês</p>
+                <p className="mt-3 text-sm font-medium text-[#374151]">{v.para}</p>
+                <Link href={registro(v.id)} className={`${BTN_VERDE} mt-6 w-full`}>Começar 14 dias grátis</Link>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm text-[#6B7280]">Pagamento por Pix ou cartão, pelo Asaas. Os termos estão em <Link href="/termos" className="underline">Termos de uso</Link>.</p>
         </div>
       </section>
 
