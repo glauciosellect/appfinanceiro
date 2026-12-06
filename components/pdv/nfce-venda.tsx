@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FileText, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-type Status = 'emitindo' | 'pendente' | 'processando' | 'autorizada' | 'rejeitada' | null
+type Status = 'emitindo' | 'pendente' | 'processando' | 'autorizada' | 'rejeitada' | 'cancelada' | null
 
 interface Props {
   vendaId: string
@@ -53,6 +53,26 @@ export function NfceVenda({ vendaId, statusInicial, erroInicial = null, autoEmit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  async function cancelarCupom() {
+    const motivo = prompt('Cancelar o cupom fiscal. Informe o motivo (mínimo 15 caracteres):')
+    if (!motivo) return
+    setEnviando(true)
+    try {
+      const res = await fetch('/api/fiscal/cancelar-nfce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ venda_id: vendaId, motivo }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (d.status === 'cancelada') { setStatus('cancelada'); setErro(null) }
+      else alert(d.error ?? 'Não foi possível cancelar o cupom.')
+    } catch {
+      alert('Sem conexão com o servidor. Tente de novo.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   const abrirCupom = () => window.open(`/api/fiscal/artefato?tipo=nfce&id=${vendaId}&formato=pdf`, '_blank')
 
   if (enviando) {
@@ -61,10 +81,17 @@ export function NfceVenda({ vendaId, statusInicial, erroInicial = null, autoEmit
 
   if (status === 'autorizada') {
     return (
-      <Button size="sm" variant="outline" className="text-emerald-700" onClick={abrirCupom}>
-        <FileText className="h-3.5 w-3.5 mr-1" />{compacto ? 'Cupom' : 'Cupom fiscal autorizado · abrir DANFCE'}
-      </Button>
+      <span className="inline-flex gap-1">
+        <Button size="sm" variant="outline" className="text-emerald-700" onClick={abrirCupom}>
+          <FileText className="h-3.5 w-3.5 mr-1" />{compacto ? 'Cupom' : 'Cupom fiscal autorizado · abrir DANFCE'}
+        </Button>
+        {compacto && <Button size="sm" variant="outline" className="text-red-600" onClick={cancelarCupom}>Cancelar cupom</Button>}
+      </span>
     )
+  }
+
+  if (status === 'cancelada') {
+    return <span className="text-xs text-gray-500">Cupom fiscal cancelado.</span>
   }
 
   if (status === 'processando') {
