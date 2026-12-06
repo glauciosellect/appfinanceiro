@@ -9,13 +9,14 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
-import { SERVICOS_EMISSAO, resolverServico, complementoValido } from '@/lib/fiscal/nfse-catalogo'
+import { SERVICOS_EMISSAO, idServico, resolverServico, complementoValido } from '@/lib/fiscal/nfse-catalogo'
 
 interface ItemForm {
   codigoServico: string
   codigoMunicipal: string
   codigoComplementarMunicipal: string
   avisoServico?: string | null
+  idServico?: string
   cnae: string
   indop: string
   cClassTrib: string
@@ -115,11 +116,11 @@ export default function NovaNFSePage() {
     setItens(itens.map((it, i) => (i === idx ? { ...it, [field]: value } : it)))
   }
   function selecionarServico(idx: number, codigo: string) {
-    const svc = SERVICOS_EMISSAO.find(s => s.codigo === codigo)
+    const svc = SERVICOS_EMISSAO.find(s => idServico(s) === codigo)
     if (svc) {
       const r = resolverServico(svc, municipioEmpresa)
       setItens(itens.map((it, i) =>
-        i === idx ? { ...it, codigoServico: svc.codigo, codigoMunicipal: svc.codigoNacional, codigoComplementarMunicipal: r.complemento, avisoServico: r.aviso, cnae: svc.cnae, indop: svc.indop ?? '', cClassTrib: svc.cClassTrib ?? '', nbs: svc.nbs ?? '', descricao: svc.descricao, aliquota: svc.aliquota } : it
+        i === idx ? { ...it, idServico: idServico(svc), codigoServico: svc.codigo, codigoMunicipal: svc.codigoNacional, codigoComplementarMunicipal: r.complemento, avisoServico: r.aviso, cnae: svc.cnae, indop: svc.indop ?? '', cClassTrib: svc.cClassTrib ?? '', nbs: svc.nbs ?? '', descricao: svc.descricao, aliquota: svc.aliquota } : it
       ))
     }
   }
@@ -377,12 +378,12 @@ export default function NovaNFSePage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Código LC 116 *</label>
                 <select
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={item.codigoServico}
+                  value={item.idServico ?? ''}
                   onChange={e => selecionarServico(idx, e.target.value)}
                 >
                   <option value="">Selecione o serviço...</option>
                   {SERVICOS_EMISSAO.map(s => (
-                    <option key={s.codigo} value={s.codigo}>{s.codigo} — {s.descricao}</option>
+                    <option key={idServico(s)} value={idServico(s)}>{s.codigo} — {s.descricao}</option>
                   ))}
                 </select>
               </div>
