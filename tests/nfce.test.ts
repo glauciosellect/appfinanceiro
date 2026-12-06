@@ -10,6 +10,12 @@ describe('meioPagamentoNfce', () => {
     expect(meioPagamentoNfce('boleto')).toEqual({ method: '15', indicator: 1 })
     expect(meioPagamentoNfce('outro', 'Fiado')).toEqual({ method: '05', indicator: 1 })
     expect(meioPagamentoNfce('ted').method).toBe('99')
+    // o PDV guarda só o nome
+    expect(meioPagamentoNfce(undefined, 'Dinheiro').method).toBe('01')
+    expect(meioPagamentoNfce(undefined, 'Pix').method).toBe('17')
+    expect(meioPagamentoNfce(undefined, 'Cartão de Crédito').method).toBe('03')
+    expect(meioPagamentoNfce(undefined, 'Cartão de Débito').method).toBe('04')
+    expect(meioPagamentoNfce(undefined, 'Fiado')).toEqual({ method: '05', indicator: 1 })
   })
 })
 

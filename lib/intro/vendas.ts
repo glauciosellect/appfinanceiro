@@ -87,6 +87,9 @@ export interface VendaDoDia {
   numero_sequencial: string
   created_at: string
   total: number
+  nfce_status?: string | null
+  nfce_erro?: string | null
+  nfce_numero?: number | null
   clientes: { nome: string } | null
   vendas_itens: { nome_produto: string; quantidade: number; preco_unitario: number; desconto_item: number; subtotal: number }[]
   vendas_pagamentos: { forma_pagamento_nome: string; valor: number; troco: number }[]
@@ -96,7 +99,7 @@ export interface VendaDoDia {
 export async function listarVendasDaSessao(userId: string, sessaoId: string): Promise<VendaDoDia[]> {
   const { data, error } = await createClient()
     .from('vendas')
-    .select('id, numero_sequencial, created_at, total, clientes(nome), vendas_itens(nome_produto, quantidade, preco_unitario, desconto_item, subtotal), vendas_pagamentos(forma_pagamento_nome, valor, troco)')
+    .select('id, numero_sequencial, created_at, total, nfce_status, nfce_erro, nfce_numero, clientes(nome), vendas_itens(nome_produto, quantidade, preco_unitario, desconto_item, subtotal), vendas_pagamentos(forma_pagamento_nome, valor, troco)')
     .eq('user_id', userId)
     .eq('caixa_sessao_id', sessaoId)
     .eq('status', 'concluida')
