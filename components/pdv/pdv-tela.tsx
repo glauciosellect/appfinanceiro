@@ -17,6 +17,7 @@ import {
   type FormaPagamentoIntro, type VendaDoDia, type VendaEmEspera,
 } from '@/lib/intro/vendas'
 import type { CaixaSessao } from '@/types'
+import { NfceVenda } from '@/components/pdv/nfce-venda'
 
 interface ItemCarrinho {
   produto: ProdutoIntro
@@ -44,6 +45,8 @@ export interface PdvRotas {
   configuracoes: string
   /** Planos Pro/Premium: nome e logo da loja vêm do Perfil da Empresa (Configurações). */
   usarPerfilEmpresa?: boolean
+  /** Só Premium: o fechamento da venda emite a NFC-e (cupom fiscal). */
+  fiscal?: boolean
 }
 
 export function PdvTela({ rotas }: { rotas: PdvRotas }) {
@@ -324,6 +327,10 @@ export function PdvTela({ rotas }: { rotas: PdvRotas }) {
   }
 
   async function cancelarVenda(v: VendaDoDia) {
+    if (rotas.fiscal && ['autorizada', 'processando', 'emitindo'].includes(v.nfce_status ?? '')) {
+      alert('Esta venda tem cupom fiscal (NFC-e). Cancele o cupom antes de cancelar a venda.')
+      return
+    }
     const motivo = prompt(`Cancelar a venda ${v.numero_sequencial}? Informe o motivo:`)
     if (!motivo || !motivo.trim()) return
     const erro = await cancelarVendaIntro(v.id, motivo.trim())
@@ -586,6 +593,7 @@ export function PdvTela({ rotas }: { rotas: PdvRotas }) {
                   </p>
                 )}
               </div>
+              {rotas.fiscal && <NfceVenda vendaId={concluida.venda.id} statusInicial={null} autoEmitir />}
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => whatsapp(concluida.venda)}><MessageCircle className="h-4 w-4 mr-1" />WhatsApp</Button>
                 <Button variant="outline" className="flex-1" onClick={() => compartilhar(concluida.venda)}><Share2 className="h-4 w-4 mr-1" />Outros</Button>
@@ -650,7 +658,8 @@ export function PdvTela({ rotas }: { rotas: PdvRotas }) {
                     {new Date(v.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {v.vendas_pagamentos.map((p) => p.forma_pagamento_nome).join(' + ')}{v.clientes ? ` · ${v.clientes.nome}` : ''}
                   </p>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1">
+                  {rotas.fiscal && <NfceVenda vendaId={v.id} statusInicial={v.nfce_status ?? null} erroInicial={v.nfce_erro ?? null} compacto />}
                   <Button size="sm" variant="outline" title="Enviar pelo WhatsApp" onClick={() => whatsapp(v)}><MessageCircle className="h-3.5 w-3.5" /></Button>
                   <Button size="sm" variant="outline" title="Outros aplicativos" onClick={() => compartilhar(v)}><Share2 className="h-3.5 w-3.5" /></Button>
                   <Button size="sm" variant="outline" className="text-red-600" onClick={() => cancelarVenda(v)}>Cancelar</Button>

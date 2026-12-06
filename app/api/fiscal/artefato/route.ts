@@ -4,7 +4,7 @@ import { baixarArtefato, type TipoDocumentoArtefato } from '@/lib/fiscal/contora
 
 const TABELA_POR_TIPO: Record<TipoDocumentoArtefato, string> = {
   nfe: 'nfe_emitidas',
-  nfce: 'nfce',
+  nfce: 'vendas',
   nfse: 'nfse',
 }
 
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   }
 
   const [{ data: nota }, { data: fiscalConfig }] = await Promise.all([
-    supabase.from(TABELA_POR_TIPO[tipo]).select('contora_document_id').eq('id', id).eq('user_id', user.id).single(),
+    supabase.from(TABELA_POR_TIPO[tipo]).select(tipo === 'nfce' ? 'contora_document_id:nfce_document_id' : 'contora_document_id').eq('id', id).eq('user_id', user.id).single(),
     supabase.from('fiscal_config').select('contora_company_id, ambiente').eq('user_id', user.id).single(),
   ])
 

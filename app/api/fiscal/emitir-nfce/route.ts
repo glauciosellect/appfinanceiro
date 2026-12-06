@@ -104,8 +104,10 @@ export async function POST(req: NextRequest) {
   const tipoForma = new Map((formas ?? []).map((f) => [f.id as string, f.tipo as string]))
   const payments = (pagamentosVenda ?? []).map((p) => {
     const m = meioPagamentoNfce(tipoForma.get(p.forma_pagamento_id), p.forma_pagamento_nome)
-    // O registro guarda o valor entregue e o troco; o cupom leva o valor entregue (o troco é calculado pela API).
-    return { method: m.method, indicator: m.indicator, amount: arred(Number(p.valor)) }
+    // O PDV guarda o valor que quitou a venda e o troco à parte. O cupom leva o valor entregue
+    // (valor + troco, só no dinheiro); a API calcula o troco do excedente.
+    const entregue = m.method === '01' ? Number(p.valor) + Number(p.troco ?? 0) : Number(p.valor)
+    return { method: m.method, indicator: m.indicator, amount: arred(entregue) }
   })
   const erroPag = validarPagamentosNfce(totalCupom, payments)
   if (erroPag) return NextResponse.json({ error: erroPag }, { status: 422 })

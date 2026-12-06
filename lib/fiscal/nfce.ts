@@ -1,17 +1,22 @@
 // Regras da emissão da NFC-e (modelo 65) a partir de uma venda do PDV.
 // Funções puras, sem rede nem banco, para poderem ser testadas.
 
-/** Código do meio de pagamento (tPag da NFC-e) a partir do tipo da forma de pagamento do PDV. */
+const normaliza = (v?: string | null) =>
+  String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+/** Código do meio de pagamento (tPag da NFC-e). O PDV guarda só o nome da forma
+ * ("Dinheiro", "Pix", "Cartão de Crédito"...); o tipo, quando existe, tem prioridade. */
 export function meioPagamentoNfce(tipo?: string | null, nome?: string | null): { method: string; indicator: 0 | 1 } {
-  const t = String(tipo ?? '').toLowerCase()
-  const n = String(nome ?? '').toLowerCase()
-  if (t === 'dinheiro' || n === 'dinheiro') return { method: '01', indicator: 0 }
-  if (t === 'cheque') return { method: '02', indicator: 0 }
-  if (t === 'cartao_credito') return { method: '03', indicator: 0 }
-  if (t === 'cartao_debito') return { method: '04', indicator: 0 }
-  if (n.includes('fiado') || n.includes('crediário') || n.includes('crediario')) return { method: '05', indicator: 1 }
-  if (t === 'boleto') return { method: '15', indicator: 1 }
-  if (t === 'pix') return { method: '17', indicator: 0 }
+  const t = normaliza(tipo)
+  const n = normaliza(nome)
+  const tem = (...ks: string[]) => ks.some((k) => t === k || n.includes(k.replace('_', ' ')))
+  if (n.includes('fiado') || n.includes('crediario')) return { method: '05', indicator: 1 }
+  if (tem('dinheiro')) return { method: '01', indicator: 0 }
+  if (tem('cheque')) return { method: '02', indicator: 0 }
+  if (tem('cartao_credito', 'credito')) return { method: '03', indicator: 0 }
+  if (tem('cartao_debito', 'debito')) return { method: '04', indicator: 0 }
+  if (tem('boleto')) return { method: '15', indicator: 1 }
+  if (tem('pix')) return { method: '17', indicator: 0 }
   return { method: '99', indicator: 0 }
 }
 
