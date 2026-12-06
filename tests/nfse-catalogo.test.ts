@@ -1,0 +1,38 @@
+import { describe, it, expect } from 'vitest'
+import { CATALOGO_NFSE, SERVICOS_EMISSAO, resolverServico, complementoValido } from '@/lib/fiscal/nfse-catalogo'
+
+const jf = '3136702'
+const get = (c: string) => CATALOGO_NFSE.find((s) => s.codigo === c)!
+
+describe('catálogo NFS-e', () => {
+  it('códigos nacionais têm 6 dígitos', () => {
+    for (const s of SERVICOS_EMISSAO) expect(s.codigoNacional).toMatch(/^\d{6}$/)
+  })
+  it('itens "revisar" ficam fora da lista de emissão', () => {
+    expect(SERVICOS_EMISSAO.some((s) => s.situacao === 'revisar')).toBe(false)
+    expect(SERVICOS_EMISSAO.length).toBeLessThan(CATALOGO_NFSE.length)
+  })
+  it('14.02 e 14.06 confirmados em Juiz de Fora', () => {
+    expect(resolverServico(get('14.02'), jf)).toEqual({ complemento: '002', aviso: null })
+    expect(resolverServico(get('14.06'), jf)).toEqual({ complemento: '006', aviso: null })
+  })
+  it('fora de Juiz de Fora não envia o complemento e avisa', () => {
+    const r = resolverServico(get('14.02'), '3550308')
+    expect(r.complemento).toBe('')
+    expect(r.aviso).toContain('prefeitura')
+  })
+  it('serviço sem complemento confirmado avisa para confirmar com a prefeitura', () => {
+    const r = resolverServico(get('1.07'), jf)
+    expect(r.complemento).toBe('')
+    expect(r.aviso).toContain('E0312')
+  })
+})
+
+describe('complementoValido', () => {
+  it('vazio ou 3 dígitos', () => {
+    expect(complementoValido('')).toBe(true)
+    expect(complementoValido('008')).toBe(true)
+    expect(complementoValido('8')).toBe(false)
+    expect(complementoValido('0080')).toBe(false)
+  })
+})
