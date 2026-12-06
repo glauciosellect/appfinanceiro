@@ -328,7 +328,7 @@ export function PdvTela({ rotas }: { rotas: PdvRotas }) {
 
   async function cancelarVenda(v: VendaDoDia) {
     if (rotas.fiscal && ['autorizada', 'processando', 'emitindo'].includes(v.nfce_status ?? '')) {
-      alert('Esta venda tem cupom fiscal (NFC-e). Cancele o cupom antes de cancelar a venda.')
+      alert('Esta venda tem cupom fiscal (NFC-e). Use "Cancelar cupom" antes de cancelar a venda.')
       return
     }
     const motivo = prompt(`Cancelar a venda ${v.numero_sequencial}? Informe o motivo:`)

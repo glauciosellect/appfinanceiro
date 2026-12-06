@@ -90,6 +90,30 @@ async function tratar(req: NextRequest) {
     }
   }
 
+  // 1b) NFC-e do PDV (colunas nfce_* da venda)
+  if (ev.tipoDocumento !== 'nfse') {
+    const { data: venda } = await supabase.from('vendas').select('id, nfce_status').eq('nfce_document_id', ev.documentId).maybeSingle()
+    if (venda) {
+      const mapa: Record<string, string> = { emitida: 'autorizada', erro: 'rejeitada', cancelada: 'cancelada', processando: 'processando' }
+      const novo = mapa[ev.status as string]
+      // não volta atrás: autorizada/cancelada só avançam
+      if (!novo || venda.nfce_status === 'cancelada' || (venda.nfce_status === 'autorizada' && novo === 'processando')) {
+        return NextResponse.json({ ok: true, ignorado: true })
+      }
+      const { error } = await supabase.from('vendas').update({
+        nfce_status: novo,
+        nfce_chave: ev.chaveAcesso ?? undefined,
+        nfce_erro: novo === 'rejeitada' ? ev.erro : null,
+        nfce_emitida_em: novo === 'autorizada' ? agora : undefined,
+      }).eq('id', venda.id)
+      if (error) {
+        console.error('[contora-webhook] erro ao atualizar NFC-e:', error)
+        return NextResponse.json({ ok: false, error: 'db' }, { status: 500 })
+      }
+      return NextResponse.json({ ok: true })
+    }
+  }
+
   // 2) NFS-e (tabela nfse) — vocabulário próprio: 'autorizada'
   const statusNfse = ev.status === 'emitida' ? 'autorizada' : ev.status
   const { data: atual } = await supabase.from('nfse').select('id, status').eq('contora_document_id', ev.documentId).maybeSingle()
