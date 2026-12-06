@@ -12,9 +12,9 @@ export const VERSOES = [
     id: 'intro' as const,
     nome: 'Intro',
     preco: 'R$ 57,90',
-    para: 'Para quem tem loja',
-    descricao: 'PDV, caixa, estoque e fornecedores em consignação, com acerto e recibo.',
-    destaques: ['PDV com leitor de código de barras', 'Consignação com acerto por fornecedor', 'Não emite nota fiscal'],
+    para: 'Para organizar e orçar',
+    descricao: 'Orçamentos, contas a pagar e receber, estoque, PDV e caixa de controle.',
+    destaques: ['Orçamento com aceite do cliente', 'PDV não fiscal e consignação', 'Não emite nota fiscal'],
     icone: Package,
     cor: 'border-[#16A34A] hover:bg-[#F0FDF4]',
     corIcone: 'bg-[#DCFCE7] text-[#16A34A]',
@@ -25,7 +25,7 @@ export const VERSOES = [
     preco: 'R$ 97,00',
     para: 'Para organizar as finanças',
     descricao: 'Contas a pagar e receber, cartões, fluxo de caixa, orçamentos, produtos e estoque.',
-    destaques: ['Financeiro completo e relatórios', 'Orçamentos com envio e aceite online', 'Sem PDV e sem nota fiscal'],
+    destaques: ['Financeiro completo e relatórios', 'Orçamentos com envio e aceite online', 'PDV não fiscal; sem nota fiscal'],
     icone: Wallet,
     cor: 'border-[#2563EB] hover:bg-[#EFF6FF]',
     corIcone: 'bg-[#DBEAFE] text-[#2563EB]',
@@ -34,12 +34,12 @@ export const VERSOES = [
     id: 'premium' as const,
     nome: 'PREMIUM',
     preco: 'R$ 147,00',
-    para: 'Para emitir nota fiscal',
-    descricao: 'Tudo do PRO, mais PDV, caixa e emissão de NF-e e NFS-e.',
-    destaques: ['PDV e controle de caixa', 'Emissão de NF-e e NFS-e', 'Tudo do plano PRO'],
+    para: 'Para vender e emitir nota',
+    descricao: 'Tudo do PRO, mais PDV fiscal e notas fiscais (MEI e Simples Nacional).',
+    destaques: ['PDV fiscal (NFC-e) e caixa', 'NF-e e NFS-e', 'Tudo do plano PRO'],
     icone: Receipt,
-    cor: 'border-[#F59E0B] hover:bg-[#FFFBEB]',
-    corIcone: 'bg-[#FEF3C7] text-[#D97706]',
+    cor: 'border-[#111827] hover:bg-[#F9FAFB]',
+    corIcone: 'bg-[#111827] text-[#34D399]',
   },
 ]
 
@@ -101,7 +101,7 @@ export function BotaoTesteGratis({ children, className, size, variant }: Props) 
 
           <p className="flex items-center justify-center gap-1.5 text-xs text-gray-500">
             <ShoppingCart className="h-3.5 w-3.5" />
-            Em dúvida? Leve em conta: loja com estoque e PDV = Intro · finanças = PRO · nota fiscal = Premium.
+            Em dúvida? Comece pelo Intro: organiza e orça. Precisa de gestão completa = PRO · nota fiscal = Premium.
           </p>
         </DialogContent>
       </Dialog>

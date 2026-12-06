@@ -1,1275 +1,455 @@
 import Link from 'next/link'
-import { BotaoTesteGratis } from '@/components/marketing/escolha-versao'
-import { HeroSyncroMoney } from '@/components/marketing/hero-syncromoney'
-import { Button } from '@/components/ui/button'
+import Image from 'next/image'
 import {
-  LayoutDashboard,
-  TrendingUp,
-  TrendingDown,
-  CreditCard,
-  Users,
-  BarChart3,
-  ArrowLeftRight,
-  Check,
+  AlertTriangle,
   ArrowRight,
-  Star,
-  Shield,
-  Zap,
-  Clock,
-  Sparkles,
-  FileText,
-  Receipt,
-  Package,
-  Truck,
-  ShoppingCart,
-  Wrench,
-  CheckCircle2,
-  Building2,
-  MessageCircle,
-  HelpCircle,
-  Headset,
+  Check,
   FileSignature,
+  MessageCircle,
+  Minus,
+  QrCode,
+  Receipt,
   Send,
-  PenLine,
-  ScanBarcode,
-  Banknote,
-  Printer,
+  ShoppingCart,
+  Store,
+  Wrench,
+  HardHat,
+  Briefcase,
 } from 'lucide-react'
+import { BotaoTesteGratis } from '@/components/marketing/escolha-versao'
+import { AVISO_PDV_CURTO } from '@/lib/pdv/aviso'
+import {
+  NOTA_TABELA,
+  TABELA_VERSOES,
+  VERSOES_LANDING,
+  type Celula,
+  type PlanoId,
+} from '@/lib/marketing/versoes'
 
-/* ─────────────────────────────────────────────────────────────
-   WHATSAPP — número e helper de link
-──────────────────────────────────────────────────────────────── */
+/* WhatsApp (número já usado na landing anterior; confirmar que é o do SyncroMoney). */
 const WHATSAPP_NUMBER = '5532982022232'
-
-function waLink(message: string) {
+export function waLink(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
-/* ─────────────────────────────────────────────────────────────
-   REGISTRO — link para cadastro já com o plano escolhido
-──────────────────────────────────────────────────────────────── */
-function registerLink(plano: 'intro' | 'pro' | 'premium') {
-  return `/register?plano=${plano}`
+/* Imagens da Helena. Enquanto forem null, a landing mostra um quadro provisório.
+   Quando as imagens existirem em /public/landing/, basta preencher aqui (com alt). */
+const IMAGENS_HELENA: {
+  cliente: { src: string; alt: string } | null
+  orcamentos: { src: string; alt: string } | null
+} = { cliente: null, orcamentos: null }
+
+const registro = (plano: PlanoId) => `/register?plano=${plano}`
+
+const BTN_VERDE =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#059669] px-6 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#047857]'
+const BTN_BORDA =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-6 text-base font-semibold text-[#111827] transition-colors hover:border-[#059669] hover:text-[#059669]'
+
+function Eyebrow({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
+  return (
+    <span
+      className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${
+        dark ? 'bg-white/10 text-[#34D399]' : 'bg-[#ECFDF5] text-[#047857]'
+      }`}
+    >
+      {children}
+    </span>
+  )
 }
 
-/* ─────────────────────────────────────────────────────────────
-   ORÇAMENTO MOCKUP — tela do orçamento sendo montado
-──────────────────────────────────────────────────────────────── */
-function OrcamentoMockup() {
+function Titulo({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="pointer-events-none select-none overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xl shadow-[#2563EB]/10 transition-transform duration-500 hover:scale-[1.02]">
-      <div className="flex items-center gap-1.5 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-        <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
-        <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
-        <span className="h-3 w-3 rounded-full bg-[#28C840]" />
-        <div className="ml-3 flex h-5 max-w-52 flex-1 items-center rounded-md bg-white px-3 border border-[#E5E7EB]">
-          <span className="text-[10px] text-[#9CA3AF]">syncromoney.com.br/orcamentos/novo</span>
-        </div>
-      </div>
+    <h2 className={`text-3xl font-black leading-tight tracking-tight text-[#111827] sm:text-4xl lg:text-5xl ${className}`}>
+      {children}
+    </h2>
+  )
+}
 
-      <div className="p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-bold text-[#111827]">Orçamento #0142</p>
-            <p className="text-[8px] text-[#9CA3AF]">Cliente: Marcos Ferreira</p>
-          </div>
-          <span className="rounded-full bg-[#FFFBEB] px-2 py-1 text-[8px] font-bold text-[#D97706]">Rascunho</span>
-        </div>
-
-        <div className="rounded-xl border border-[#E5E7EB] p-3 space-y-2">
-          {[
-            { item: 'Instalação elétrica completa', qtd: '1x', val: 'R$ 850,00' },
-            { item: 'Disjuntor bipolar 40A', qtd: '3x', val: 'R$ 240,00' },
-            { item: 'Cabo flexível 2.5mm (rolo)', qtd: '2x', val: 'R$ 180,00' },
-          ].map((row) => (
-            <div key={row.item} className="flex items-center justify-between border-b border-dashed border-[#F3F4F6] pb-1.5 last:border-0 last:pb-0">
-              <div className="flex-1 min-w-0">
-                <p className="truncate text-[8px] font-medium text-[#374151]">{row.item}</p>
-                <p className="text-[7px] text-[#9CA3AF]">{row.qtd}</p>
-              </div>
-              <span className="text-[9px] font-bold text-[#111827]">{row.val}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between rounded-xl bg-[#EFF6FF] px-3 py-2">
-          <span className="text-[9px] font-semibold text-[#2563EB]">Total do orçamento</span>
-          <span className="text-[13px] font-extrabold text-[#2563EB]">R$ 1.270,00</span>
-        </div>
-
-        <div className="flex gap-2">
-          <div className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#E5E7EB] py-2">
-            <FileSignature className="h-3 w-3 text-[#6B7280]" />
-            <span className="text-[8px] font-semibold text-[#6B7280]">Gerar PDF</span>
-          </div>
-          <div className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#2563EB] py-2">
-            <Send className="h-3 w-3 text-white" />
-            <span className="text-[8px] font-semibold text-white">Enviar p/ cliente</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 rounded-lg bg-[#F0FDF4] px-2.5 py-1.5">
-          <CheckCircle2 className="h-3 w-3 shrink-0 text-[#16A34A]" />
-          <span className="text-[8px] font-medium text-[#166534]">Cliente pode aprovar direto pelo link — sem app, sem login</span>
-        </div>
-      </div>
+function ImagemHelena({
+  imagem,
+  legenda,
+}: {
+  imagem: { src: string; alt: string } | null
+  legenda: string
+}) {
+  if (imagem) {
+    return (
+      <Image
+        src={imagem.src}
+        alt={imagem.alt}
+        width={1920}
+        height={1080}
+        className="h-auto w-full rounded-2xl object-cover shadow-xl"
+      />
+    )
+  }
+  return (
+    <div
+      role="img"
+      aria-label={legenda}
+      className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#A7F3D0] bg-gradient-to-br from-[#ECFDF5] to-white p-6 text-center"
+    >
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#059669] text-2xl font-black text-white">H</span>
+      <span className="text-sm font-semibold text-[#047857]">Helena, assistente do SyncroMoney</span>
+      <span className="max-w-xs text-xs text-[#6B7280]">{legenda}</span>
     </div>
   )
 }
 
-/* ─────────────────────────────────────────────────────────────
-   PDV MOCKUP — tela de venda com produto sendo adicionado
-──────────────────────────────────────────────────────────────── */
-function PdvMockup() {
+function CelulaTabela({ valor }: { valor: Celula }) {
+  if (valor === true) return <Check aria-label="Tem" className="mx-auto h-5 w-5 text-[#059669]" strokeWidth={3} />
+  if (valor === false) return <Minus aria-label="Não tem" className="mx-auto h-4 w-4 text-[#D1D5DB]" />
+  return <span className="text-xs font-semibold text-[#374151]">{valor}</span>
+}
+
+function AvisoPdv({ className = '' }: { className?: string }) {
   return (
-    <div className="pointer-events-none select-none overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl shadow-black/40 transition-transform duration-500 hover:scale-[1.02]">
-      <div className="flex items-center gap-1.5 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-        <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
-        <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
-        <span className="h-3 w-3 rounded-full bg-[#28C840]" />
-        <div className="ml-3 flex h-5 max-w-40 flex-1 items-center rounded-md bg-white px-3 border border-[#E5E7EB]">
-          <span className="text-[10px] text-[#9CA3AF]">syncromoney.com.br/pdv</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-[1fr_120px]">
-        {/* carrinho */}
-        <div className="p-3 space-y-2 border-r border-[#F3F4F6]">
-          <div className="flex items-center gap-2 rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-2 animate-pulse-soft">
-            <ScanBarcode className="h-3.5 w-3.5 text-[#2563EB] shrink-0" />
-            <span className="text-[8px] font-medium text-[#2563EB]">Escaneie o código de barras...</span>
-          </div>
-
-          {[
-            { name: 'Refrigerante Lata 350ml', qtd: 2, val: 'R$ 9,00' },
-            { name: 'Pão Francês (kg)', qtd: 1, val: 'R$ 12,90' },
-            { name: 'Detergente Neutro 500ml', qtd: 3, val: 'R$ 8,70' },
-          ].map((row, i) => (
-            <div
-              key={row.name}
-              className="flex items-center justify-between rounded-lg bg-[#F9FAFB] px-2.5 py-1.5 animate-fade-in-item"
-              style={{ animationDelay: `${i * 150}ms` }}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[8px] font-medium text-[#111827]">{row.name}</p>
-                <p className="text-[7px] text-[#9CA3AF]">{row.qtd}x unid.</p>
-              </div>
-              <span className="text-[9px] font-bold text-[#111827]">{row.val}</span>
-            </div>
-          ))}
-
-          <div className="flex items-center justify-between border-t-2 border-[#111827] pt-2 mt-2">
-            <span className="text-[9px] font-bold text-[#111827]">TOTAL</span>
-            <span className="text-[15px] font-extrabold text-[#16A34A]">R$ 30,60</span>
-          </div>
-        </div>
-
-        {/* pagamento */}
-        <div className="flex flex-col gap-1.5 bg-[#F9FAFB] p-2.5">
-          <p className="mb-0.5 text-[7px] font-bold uppercase tracking-wide text-[#9CA3AF]">Pagamento</p>
-          {[
-            { icon: Banknote, label: 'Dinheiro' },
-            { icon: CreditCard, label: 'Cartão' },
-          ].map(({ icon: Icon, label }) => (
-            <div key={label} className="flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2 py-1.5">
-              <Icon className="h-3 w-3 text-[#6B7280]" />
-              <span className="text-[7.5px] font-medium text-[#374151]">{label}</span>
-            </div>
-          ))}
-          <div className="mt-1 flex items-center justify-center gap-1 rounded-lg bg-[#16A34A] py-2">
-            <Printer className="h-3 w-3 text-white" />
-            <span className="text-[7.5px] font-bold text-white">Finalizar Venda</span>
-          </div>
-        </div>
-      </div>
+    <div role="note" className={`flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 ${className}`}>
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+      <p>
+        <strong>PDV não fiscal.</strong> {AVISO_PDV_CURTO} Para emitir cupom fiscal (NFC-e), use o PREMIUM.
+      </p>
     </div>
   )
 }
 
-/* ─────────────────────────────────────────────────────────────
-   ACERTO MOCKUP — recibo do Intro (HTML estático, dados ilustrativos)
-──────────────────────────────────────────────────────────────── */
-function AcertoMockup() {
-  return (
-    <div className="pointer-events-none select-none overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-2xl shadow-black/10 transition-transform duration-500 hover:scale-[1.02]">
-      <div className="flex items-center gap-1.5 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-        <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
-        <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
-        <span className="h-3 w-3 rounded-full bg-[#28C840]" />
-        <div className="ml-3 flex h-5 max-w-48 flex-1 items-center rounded-md border border-[#E5E7EB] bg-white px-3">
-          <span className="text-[10px] text-[#9CA3AF]">syncromoney.com.br/recibo/…</span>
-        </div>
-      </div>
-
-      <div className="p-4">
-        <div className="border-2 border-[#374151] text-[#111827]">
-          <div className="border-b-2 border-[#374151] bg-[#F9FAFB] py-2 text-center">
-            <p className="text-[11px] font-bold tracking-wide">ACERTO DE CONSIGNAÇÃO Nº 12</p>
-            <p className="text-[9px] text-[#6B7280]">Período: 01/09 a 30/09</p>
-          </div>
-          <div className="border-b border-[#374151] px-3 py-2 text-[10px]">
-            Fornecedor: <strong>Doces da Vovó</strong>
-          </div>
-          <table className="w-full text-[9px]">
-            <thead>
-              <tr className="border-b border-[#D1D5DB] uppercase text-[#6B7280]">
-                <th className="px-3 py-1 text-left font-medium">Produto</th>
-                <th className="px-2 py-1 text-right font-medium">Qtd</th>
-                <th className="px-2 py-1 text-right font-medium">Valor unit.</th>
-                <th className="px-3 py-1 text-right font-medium">A receber</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { p: 'Brigadeiro gourmet', q: '48', v: 'R$ 4,00', r: 'R$ 192,00' },
-                { p: 'Bolo de pote', q: '20', v: 'R$ 5,00', r: 'R$ 100,00' },
-                { p: 'Cookie tradicional', q: '35', v: 'R$ 3,00', r: 'R$ 105,00' },
-              ].map((row) => (
-                <tr key={row.p} className="border-b border-[#E5E7EB]">
-                  <td className="px-3 py-1">{row.p}</td>
-                  <td className="px-2 py-1 text-right">{row.q}</td>
-                  <td className="px-2 py-1 text-right">{row.v}</td>
-                  <td className="px-3 py-1 text-right font-semibold">{row.r}</td>
-                </tr>
-              ))}
-              <tr className="bg-[#F9FAFB] font-bold">
-                <td className="px-3 py-1.5" colSpan={3}>TOTAL</td>
-                <td className="px-3 py-1.5 text-right">R$ 397,00</td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="border-t border-[#D1D5DB] bg-[#F9FAFB] px-3 py-1 text-center text-[8px] font-bold uppercase tracking-widest text-[#374151]">Saldo na loja</p>
-          <div className="flex justify-between px-3 py-1.5 text-[9px]">
-            <span>Cookie tradicional · 6 un.</span>
-            <span className="font-medium text-[#B45309]">Trocar por validade nova</span>
-          </div>
-          <div className="m-3 rounded border-2 border-[#15803D] bg-[#F0FDF4] p-2.5 text-[#14532D]">
-            <p className="flex items-center gap-1 text-[11px] font-bold"><CheckCircle2 className="h-3.5 w-3.5" /> RECEBIDO</p>
-            <p className="mt-0.5 text-[9px]">Confirmado pelo fornecedor em 30/09 às 15:42</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ─────────────────────────────────────────────────────────────
-   DATA
-──────────────────────────────────────────────────────────────── */
-const METRICS = [
-  { value: '100%', label: 'Controle financeiro', icon: BarChart3, color: '#2563EB', bg: '#EFF6FF' },
-  { value: '−80%', label: 'Inadimplência', icon: TrendingDown, color: '#16A34A', bg: '#F0FDF4' },
-  { value: '3×', label: 'Mais produtividade', icon: Zap, color: '#D97706', bg: '#FFFBEB' },
-  { value: '500+', label: 'Empresas ativas', icon: Sparkles, color: '#7C3AED', bg: '#F5F3FF' },
-]
-
-const FEATURES = [
+const FAQ = [
   {
-    icon: LayoutDashboard,
-    title: 'Dashboard Financeiro Completo',
-    description: 'Visualize saldo, entradas, saídas e alertas em tempo real. KPIs financeiros que mostram exatamente a saúde do seu negócio.',
-    color: '#2563EB', bg: '#EFF6FF',
+    p: 'Posso trocar de versão depois?',
+    r: 'O SyncroMoney foi pensado para você crescer: comece pelo INTRO e, quando precisar de mais, escolha o PRO ou o PREMIUM. Se tiver dúvida sobre como trocar, fale com a gente no WhatsApp.',
+  },
+  { p: 'Preciso de cartão para testar?', r: 'Não. São 14 dias grátis, sem cartão, em qualquer versão.' },
+  {
+    p: 'O PDV emite nota fiscal?',
+    r: 'No INTRO e no PRO, não: o PDV é só para o seu controle interno, não emite cupom nem nota fiscal e não faz escrituração contábil. No PREMIUM, o PDV emite a NFC-e (cupom fiscal), que ainda está em validação com clientes reais.',
   },
   {
-    icon: TrendingUp,
-    title: 'Contas a Receber',
-    description: 'Cadastre cobranças parceladas, acompanhe vencimentos e registre recebimentos com poucos cliques. Nunca mais perca um recebimento.',
-    color: '#16A34A', bg: '#F0FDF4',
+    p: 'Que notas fiscais o PREMIUM emite?',
+    r: 'NF-e (produtos), NFC-e (cupom fiscal no PDV) e NFS-e (serviços), todas para MEI e Simples Nacional. A NFS-e e a NFC-e estão em validação com clientes reais.',
   },
+  { p: 'Serve para MEI e Simples Nacional?', r: 'Sim. O SyncroMoney atende MEI e Simples Nacional.' },
+  { p: 'Preciso de certificado digital?', r: 'Para emitir notas fiscais, sim (certificado A1 da sua empresa). Para o resto do sistema, não.' },
+  { p: 'O cliente precisa instalar algo para aprovar o orçamento?', r: 'Não. Ele abre o link no celular, confere e assina com o dedo.' },
+  { p: 'Funciona sem internet?', r: 'Não. O SyncroMoney precisa de internet.' },
   {
-    icon: TrendingDown,
-    title: 'Contas a Pagar',
-    description: 'Controle todas as suas despesas e fornecedores. Parcele pagamentos e receba alertas antes do vencimento.',
-    color: '#DC2626', bg: '#FEF2F2',
-  },
-  {
-    icon: CreditCard,
-    title: 'Cartões de Crédito',
-    description: 'Gerencie múltiplos cartões, faturas e lançamentos parcelados. Saiba exatamente quanto vai sair na próxima fatura.',
-    color: '#7C3AED', bg: '#F5F3FF',
-  },
-  {
-    icon: Users,
-    title: 'Clientes e Fornecedores',
-    description: 'Cadastro completo com histórico financeiro vinculado. Busca por CPF/CNPJ e consulta de CEP automática.',
-    color: '#D97706', bg: '#FFFBEB',
-  },
-  {
-    icon: ArrowLeftRight,
-    title: 'Fluxo de Caixa',
-    description: 'Visualize entradas e saídas realizadas e projetadas. Tome decisões com base em dados, não em achismos.',
-    color: '#0891B2', bg: '#ECFEFF',
-  },
-  {
-    icon: BarChart3,
-    title: 'Relatórios e Exportação',
-    description: 'Relatórios de recebimentos, pagamentos, inadimplência e fluxo de caixa. Exporte em CSV com um clique.',
-    color: '#16A34A', bg: '#F0FDF4',
-  },
-  {
-    icon: Clock,
-    title: 'Alertas Inteligentes',
-    description: 'Notificações de vencimentos, atrasos e faturas próximas. Nunca mais pague juros por esquecer uma conta.',
-    color: '#D97706', bg: '#FFFBEB',
-  },
-  {
-    icon: Shield,
-    title: 'Seguro e Confiável',
-    description: 'Seus dados protegidos com Row Level Security. Cada usuário acessa apenas suas próprias informações. Conformidade com LGPD.',
-    color: '#DC2626', bg: '#FEF2F2',
+    p: 'O SyncroMoney substitui o meu contador?',
+    r: 'Não. Os relatórios e o DRE são gerenciais, para você tomar decisões, e não são documentos contábeis. Continue contando com o seu contador para as obrigações da empresa.',
   },
 ]
 
-const ORCAMENTO_FEATURES = [
-  {
-    icon: PenLine,
-    title: 'Monte em segundos',
-    desc: 'Adicione produtos e serviços do seu catálogo com poucos toques. Ideal para usar direto no celular, na frente do cliente.',
-  },
-  {
-    icon: FileSignature,
-    title: 'PDF profissional',
-    desc: 'Gere um orçamento com a cara da sua empresa — logo, dados de contato e condições de pagamento, pronto para enviar.',
-  },
-  {
-    icon: Send,
-    title: 'Envio por link ou WhatsApp',
-    desc: 'Compartilhe o orçamento por link direto ou WhatsApp Web/App. O cliente abre em qualquer celular, sem instalar nada.',
-  },
-  {
-    icon: CheckCircle2,
-    title: 'Aceite online do cliente',
-    desc: 'O cliente aprova o orçamento clicando num botão, direto pela tela que você enviou. Você é avisado assim que ele aceitar.',
-  },
-]
-
-const PLANS = [
-  {
-    key: 'intro' as const,
-    name: 'INTRO',
-    price: 'R$ 57,90',
-    period: '/mês',
-    description: 'Para lojas que vendem em consignação: PDV, estoque e acerto com fornecedores',
-    savings: null,
-    badge: 'Para lojistas',
-    features: [
-      'Clientes, fornecedores e produtos',
-      'Entrada de mercadoria com margem e validade',
-      'Consignação com acerto por fornecedor',
-      'PDV com leitor de código de barras',
-      'Caixa do dia por forma de pagamento',
-      'Estoque total e por fornecedor',
-      'Contas a pagar e a receber',
-      'Dashboard e relatórios (PDF e Excel)',
-      'Recibo do fornecedor com confirmação RECEBIDO',
-      'Não emite nota fiscal',
-    ],
-    trial: true,
-    cta: 'Começar 14 dias grátis',
-    highlight: false,
-    premium: false,
-    intro: true,
-  },
-  {
-    key: 'pro' as const,
-    name: 'PRO',
-    price: 'R$ 97,00',
-    period: '/mês',
-    description: 'Controle financeiro completo para o seu negócio',
-    savings: null,
-    badge: 'Mais popular',
-    features: [
-      'Dashboard financeiro completo',
-      'Contas a Pagar e Receber',
-      'Controle de Cartões de Crédito',
-      'Clientes e Fornecedores',
-      'Fluxo de Caixa',
-      'Relatórios e Exportação CSV',
-      'Alertas de vencimento',
-      'Orçamentos (criação, PDF, envio e aceite online)',
-      'Catálogo de Produtos e Serviços',
-      'Controle de Estoque',
-      'Suporte por e-mail',
-    ],
-    trial: true,
-    cta: 'Começar 14 dias grátis',
-    highlight: true,
-    premium: false,
-    intro: false,
-  },
-  {
-    key: 'premium' as const,
-    name: 'PREMIUM',
-    price: 'R$ 147,00',
-    period: '/mês',
-    description: 'Tudo do PRO + emissão fiscal e PDV completo',
-    savings: null,
-    badge: 'Módulo Fiscal + PDV',
-    features: [
-      'Tudo do PRO',
-      'PDV — Ponto de Venda',
-      'Caixa (abertura, sangria, suprimento, fechamento)',
-      'Emissão de NF-e (Produtos)',
-      'Emissão de NFS-e (Serviços)',
-      'NFC-e / Cupom Fiscal (Em breve)',
-      'NF-e de Entrada (Compras)',
-      'DANFE completo para impressão/PDF',
-      'Cadastro de Produtos com NCM/CFOP',
-      'Cadastro de Transportadoras (RNTRC)',
-      'Cálculo automático ICMS/IPI/ISS',
-      'ISS retido na fonte',
-      'Suporte prioritário',
-    ],
-    trial: true,
-    cta: 'Começar 14 dias grátis',
-    highlight: false,
-    premium: true,
-    intro: false,
-  },
-]
-
-const TESTIMONIALS = [
-  {
-    name: 'Mariana Costa',
-    role: 'Proprietária',
-    company: 'MC Estética e Beleza',
-    text: 'Antes eu usava planilha e sempre esquecia alguma conta. Com o SyncroMoney, sei exatamente o que entra e sai. Meu fluxo de caixa nunca esteve tão organizado.',
-    initial: 'M',
-    color: '#7C3AED',
-  },
-  {
-    name: 'Roberto Alves',
-    role: 'Contador',
-    company: 'Alves Assessoria Contábil',
-    text: 'Indico para todos os meus clientes PME. O controle de contas a receber com parcelas economizou horas de trabalho manual toda semana.',
-    initial: 'R',
-    color: '#2563EB',
-  },
-  {
-    name: 'Patrícia Nunes',
-    role: 'Diretora Financeira',
-    company: 'Nunes Distribuidora',
-    text: 'Os alertas de vencimento me salvaram de vários juros. O relatório de fluxo de caixa é o primeiro que abro toda manhã.',
-    initial: 'P',
-    color: '#16A34A',
-  },
-]
-
-/* ─────────────────────────────────────────────────────────────
-   PAGE
-──────────────────────────────────────────────────────────────── */
 export function LandingPageContent() {
   return (
     <>
-      {/* animações reutilizadas na página inteira */}
-      <style>{`
-        @keyframes grow-up { from { height: 0; } }
-        .animate-grow-up { animation: grow-up 0.9s cubic-bezier(0.16,1,0.3,1) both; }
-        @keyframes grow-bar { from { width: 0; } to { width: var(--bar-w); } }
-        .animate-grow-bar { animation: grow-bar 1.2s cubic-bezier(0.16,1,0.3,1) 0.3s both; }
-        @keyframes fade-in-item { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-in-item { animation: fade-in-item 0.5s ease-out both; }
-        @keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-        .animate-pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
-        @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-        .animate-float { animation: float-y 5s ease-in-out infinite; }
-        @keyframes float-y-slow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-        .animate-float-slow { animation: float-y-slow 7s ease-in-out infinite; }
-        @keyframes shine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-        .animate-shine {
-          background: linear-gradient(90deg, #111827 0%, #2563EB 25%, #111827 50%, #2563EB 75%, #111827 100%);
-          background-size: 200% auto;
-          -webkit-background-clip: text; background-clip: text; color: transparent;
-          animation: shine 6s linear infinite;
-        }
-      `}</style>
-
-      {/* ── HERO ──────────────────────────────────────────────────────── */}
-      <HeroSyncroMoney />
-
-      {/* ── MÉTRICAS ──────────────────────────────────────────────────── */}
-      <section className="bg-[#F9FAFB] py-16">
-        <div className="mx-auto max-w-6xl px-5">
-          <p className="mb-10 text-center text-sm font-semibold uppercase tracking-widest text-[#9CA3AF]">
-            Resultados de quem usa o SyncroMoney
+      {/* 1. HERO */}
+      <section className="bg-gradient-to-b from-[#ECFDF5] via-white to-white">
+        <div className="mx-auto max-w-6xl px-5 py-16 text-center sm:py-24">
+          <Eyebrow>14 dias grátis · sem cartão</Eyebrow>
+          <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-black leading-[1.05] tracking-tight text-[#111827] sm:text-6xl">
+            Um sistema. Três versões. <span className="text-[#059669]">Você escolhe a sua.</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#374151]">
+            O SyncroMoney organiza o dinheiro, os orçamentos e as vendas do seu negócio. Comece pelo INTRO e cresça para o PRO ou o PREMIUM quando precisar.
           </p>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
-            {METRICS.map(({ value, label, icon: Icon, color, bg }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-5 text-center shadow-sm sm:p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div
-                  className="flex h-11 w-11 items-center justify-center rounded-xl"
-                  style={{ background: bg }}
-                >
-                  <Icon className="h-5 w-5" style={{ color }} />
-                </div>
-                <span
-                  className="text-2xl font-extrabold leading-none tracking-tight sm:text-3xl"
-                  style={{ color }}
-                >
-                  {value}
-                </span>
-                <span className="text-xs font-medium leading-tight text-[#6B7280]">{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── FUNCIONALIDADES ───────────────────────────────────────────── */}
-      <section id="features" className="bg-white py-20">
-        <div className="mx-auto max-w-6xl px-5">
-          <div className="mb-14 text-center">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#2563EB]">
-              Funcionalidades
-            </p>
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
-              Tudo para organizar suas finanças
-            </h2>
-            <p className="mt-3 text-[#6B7280]">
-              Do simples ao completo — sem complexidade, sem treinamento.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, description, color, bg }) => (
-              <div
-                key={title}
-                className="group rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-all duration-200 hover:border-[#DBEAFE] hover:shadow-md hover:-translate-y-0.5"
-              >
-                <div
-                  className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3"
-                  style={{ background: bg }}
-                >
-                  <Icon className="h-5 w-5" style={{ color }} />
-                </div>
-                <h3 className="mb-2 text-sm font-bold text-[#111827]">{title}</h3>
-                <p className="text-sm leading-relaxed text-[#6B7280]">{description}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-10 flex justify-center">
-            <a
-              href={waLink('Olá! Quero conversar com a equipe do SyncroMoney antes de assinar.')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D1FAE5] bg-[#F0FDF4] px-5 py-2.5 text-sm font-semibold text-[#16A34A] transition-transform hover:scale-105 hover:bg-[#DCFCE7]"
-            >
-              <Headset className="h-4 w-4" />
-              Converse com a equipe
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ── ORÇAMENTOS ────────────────────────────────────────────────── */}
-      <section id="orcamentos" className="relative overflow-hidden bg-[#EFF6FF] py-20">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#2563EB] opacity-[0.07] blur-3xl animate-pulse-soft" />
-        <div className="relative mx-auto max-w-6xl px-5">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            {/* mockup */}
-            <div className="order-2 lg:order-1">
-              <div className="animate-float-slow">
-                <OrcamentoMockup />
-              </div>
-            </div>
-
-            {/* copy */}
-            <div className="order-1 lg:order-2">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#DBEAFE] bg-white px-3.5 py-1.5">
-                <FileSignature className="h-3.5 w-3.5 text-[#2563EB]" />
-                <span className="text-xs font-bold uppercase tracking-widest text-[#2563EB]">Orçamentos</span>
-              </div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
-                Feche mais vendas com{' '}
-                <span className="text-[#2563EB]">orçamentos profissionais</span>
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-[#6B7280]">
-                Monte um orçamento em segundos direto do celular, na frente do cliente. Envie por
-                link ou WhatsApp e receba o aceite online — sem papel, sem retrabalho.
-              </p>
-
-              <div className="mt-8 space-y-4">
-                {ORCAMENTO_FEATURES.map(({ icon: Icon, title, desc }) => (
-                  <div key={title} className="flex gap-3.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
-                      <Icon className="h-4 w-4 text-[#2563EB]" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-[#111827]">{title}</p>
-                      <p className="mt-0.5 text-sm leading-relaxed text-[#6B7280]">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <BotaoTesteGratis
-                size="lg"
-                className="mt-8 bg-[#2563EB] hover:bg-[#1D4ED8] text-white gap-2 shadow-md shadow-[#2563EB]/25 transition-transform hover:scale-[1.03]"
-              >
-                Começar 14 dias grátis
-                <ArrowRight className="h-4 w-4" />
-              </BotaoTesteGratis>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── PDV ───────────────────────────────────────────────────────── */}
-      <section id="pdv" className="relative overflow-hidden bg-[#111827] py-20">
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -right-24 h-80 w-80 rounded-full bg-[#16A34A] opacity-10 blur-3xl animate-pulse-soft" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.03]"
-          style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,1) 1px, transparent 1px)', backgroundSize: '40px 40px' }}
-        />
-
-        <div className="relative mx-auto max-w-6xl px-5">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            {/* copy */}
-            <div>
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-3.5 py-1.5">
-                <ScanBarcode className="h-3.5 w-3.5 text-[#FBBF24]" />
-                <span className="text-xs font-bold uppercase tracking-widest text-[#FBBF24]">PDV — Módulo Premium</span>
-              </div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                Um PDV{' '}
-                <span className="text-[#60A5FA]">rápido e simples</span>{' '}
-                de usar
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-slate-400">
-                Escaneie o produto, escolha a forma de pagamento e finalize a venda em segundos.
-                Sem curva de aprendizado — se sabe usar um celular, sabe usar o PDV do SyncroMoney.
-              </p>
-
-              <div className="mt-8 space-y-4">
-                {[
-                  { icon: ScanBarcode, title: 'Leitura por código de barras', desc: 'Bipe o produto com leitor ou câmera do celular e ele entra direto no carrinho.' },
-                  { icon: Banknote, title: 'Vários meios de pagamento', desc: 'Dinheiro, cartão, PIX e mais — tudo na mesma tela, sem trocar de sistema.' },
-                  { icon: Package, title: 'Estoque atualizado na hora', desc: 'Cada venda baixa o estoque automaticamente, direto do catálogo de produtos.' },
-                  { icon: Printer, title: 'Fechamento de caixa automático', desc: 'Ao fechar o caixa, os valores já entram sozinhos no financeiro e no fluxo de caixa.' },
-                ].map(({ icon: Icon, title, desc }) => (
-                  <div key={title} className="flex gap-3.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
-                      <Icon className="h-4 w-4 text-[#60A5FA]" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-white">{title}</p>
-                      <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <Button asChild size="lg" className="mt-8 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#111827] font-bold gap-2 shadow-lg shadow-[#FBBF24]/25 transition-transform hover:scale-[1.03]">
-                <Link href={registerLink('premium')}>
-                  <Zap className="h-4 w-4" />
-                  Testar o Premium 14 dias grátis
-                </Link>
-              </Button>
-            </div>
-
-            {/* mockup */}
-            <div className="animate-float">
-              <PdvMockup />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── PREMIUM FISCAL ────────────────────────────────────────────── */}
-      <section id="fiscal" className="relative overflow-hidden bg-[#0F172A] py-24">
-        {/* decoração de fundo */}
-        <div aria-hidden className="pointer-events-none absolute -top-40 right-0 h-[500px] w-[500px] rounded-full bg-[#2563EB] opacity-10 blur-3xl animate-pulse-soft" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 left-0 h-[400px] w-[400px] rounded-full bg-[#7C3AED] opacity-10 blur-3xl animate-pulse-soft" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.03]"
-          style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,1) 1px, transparent 1px)', backgroundSize: '40px 40px' }}
-        />
-
-        <div className="relative mx-auto max-w-6xl px-5">
-          {/* badge topo */}
-          <div className="mb-6 flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-4 py-2">
-              <Zap className="h-3.5 w-3.5 text-[#FBBF24]" />
-              <span className="text-xs font-bold uppercase tracking-widest text-[#FBBF24]">Módulo Premium — Fiscal</span>
-            </div>
-          </div>
-
-          <div className="mb-4 text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-              NF-e e NFS-e{' '}
-              <span className="text-[#60A5FA]">sem sair do sistema</span>
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-400 max-w-2xl mx-auto">
-              Chega de depender de sistemas separados. O SyncroMoney Premium integra emissão fiscal
-              diretamente ao seu controle financeiro e ao PDV — tudo sincronizado, tudo em um lugar.
-            </p>
-          </div>
-
-          {/* grid principal */}
-          <div className="mt-14 grid gap-8 lg:grid-cols-2 lg:items-center">
-
-            {/* esquerda: cards de benefícios */}
-            <div className="space-y-4">
-              {[
-                {
-                  icon: FileText,
-                  color: '#60A5FA',
-                  bg: '#1E3A5F',
-                  title: 'NF-e de Produtos (DANFE)',
-                  desc: 'Emita notas fiscais de venda com DANFE completo — código de barras, chave de acesso, ICMS, IPI, transportador e volumes. Pronto para impressão e PDF.',
-                },
-                {
-                  icon: Receipt,
-                  color: '#34D399',
-                  bg: '#064E3B',
-                  title: 'NFS-e de Serviços',
-                  desc: 'Nota Fiscal de Serviços no padrão da Prefeitura. ISS calculado automaticamente com ou sem retenção na fonte, código LC 116 e natureza da operação.',
-                },
-                {
-                  icon: Package,
-                  color: '#A78BFA',
-                  bg: '#2E1065',
-                  title: 'Estoque Integrado',
-                  desc: 'Ao emitir uma NF-e de saída, o estoque baixa automaticamente. NF-e de entrada aumenta o saldo. Controle em tempo real sem retrabalho.',
-                },
-                {
-                  icon: Truck,
-                  color: '#FBBF24',
-                  bg: '#451A03',
-                  title: 'Transportadoras e Fretes',
-                  desc: 'Cadastro completo de transportadoras com RNTRC, placa e modalidade de frete (CIF/FOB). Informações do transporte direto na NF-e.',
-                },
-              ].map(({ icon: Icon, color, bg, title, desc }) => (
-                <div key={title} className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm transition-all duration-200 hover:border-white/20 hover:-translate-y-0.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: bg }}>
-                    <Icon className="h-5 w-5" style={{ color }} />
-                  </div>
-                  <div>
-                    <p className="font-bold text-white text-sm">{title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-400">{desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* direita: mini mockup DANFE + checklist */}
-            <div className="space-y-5">
-              {/* mini documento mockup */}
-              <div className="rounded-2xl border border-white/10 bg-white p-4 shadow-2xl shadow-black/40 transition-transform duration-500 hover:scale-[1.02]">
-                {/* header mockup */}
-                <div className="grid grid-cols-[1fr_120px] border-b-2 border-gray-700 pb-3 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 bg-blue-700 rounded flex items-center justify-center text-white text-xs font-bold shrink-0">SM</div>
-                    <div>
-                      <p className="text-[9px] font-bold text-gray-800 leading-tight">PREFEITURA DE JUIZ DE FORA</p>
-                      <p className="text-[8px] font-semibold text-gray-600">NFS-E · Nota Fiscal de Serviços</p>
-                      <p className="text-[7px] text-gray-400 italic">Nota Nº 228 Série 1 — 02/03/2026</p>
-                    </div>
-                  </div>
-                  <div className="border-l border-gray-300 pl-2 space-y-1">
-                    <div><p className="text-[7px] text-gray-400 uppercase font-bold">Número</p><p className="text-[10px] font-bold text-gray-900">228</p></div>
-                    <div><p className="text-[7px] text-gray-400 uppercase font-bold">Código</p><p className="text-[9px] font-bold text-gray-900 font-mono">CP2HN6GPR</p></div>
-                  </div>
-                </div>
-                {/* prestador / tomador */}
-                <div className="grid grid-cols-2 gap-2 mb-2">
-                  <div className="bg-gray-50 rounded p-2 border border-gray-200">
-                    <p className="text-[7px] font-bold uppercase text-gray-400 mb-1">Prestador</p>
-                    <p className="text-[9px] font-bold text-gray-800 leading-tight">Sellect Consultoria</p>
-                    <p className="text-[8px] text-gray-500">CNPJ: 37.815.890/0001-08</p>
-                    <p className="text-[8px] text-gray-500">IM: 180369008</p>
-                  </div>
-                  <div className="bg-gray-50 rounded p-2 border border-gray-200">
-                    <p className="text-[7px] font-bold uppercase text-gray-400 mb-1">Tomador</p>
-                    <p className="text-[9px] font-bold text-gray-800 leading-tight">Instituto HSVP</p>
-                    <p className="text-[8px] text-gray-500">CNPJ: 22.488.241/0003-26</p>
-                    <p className="text-[8px] text-gray-500">Juiz de Fora / MG</p>
-                  </div>
-                </div>
-                {/* tabela tributos */}
-                <div className="border border-gray-300 rounded">
-                  <div className="bg-gray-100 px-2 py-1 border-b border-gray-300">
-                    <p className="text-[7px] font-bold uppercase text-gray-500 text-center">Cálculo dos Tributos</p>
-                  </div>
-                  <div className="grid grid-cols-6 text-center">
-                    {['Deduções','Descontos','B. Cálculo','ISS','ISS Retido','COFINS'].map((h) => (
-                      <div key={h} className="border-r border-gray-200 last:border-0 px-1 py-1">
-                        <p className="text-[6px] font-bold text-gray-400 uppercase leading-none mb-0.5">{h}</p>
-                        <p className="text-[8px] font-bold text-gray-800">{h === 'B. Cálculo' ? 'R$6.500' : h === 'ISS' ? 'R$130' : h === 'ISS Retido' ? 'SIM' : 'R$0'}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                {/* valor liquido */}
-                <div className="mt-2 bg-gray-100 rounded py-1.5 text-center border border-gray-300">
-                  <p className="text-[9px] font-bold text-gray-900">VALOR LÍQUIDO DA NOTA: <span className="text-green-700">R$ 6.370,00</span></p>
-                </div>
-                <div className="mt-2 flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" />
-                  <p className="text-[8px] text-green-700 font-semibold">NFS-e Autorizada — Prefeitura de Juiz de Fora</p>
-                </div>
-              </div>
-
-              {/* checklist de recursos */}
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">O que está incluso no Premium</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-                  {[
-                    'PDV — Ponto de Venda',
-                    'Caixa (abertura, sangria, fechamento)',
-                    'NF-e com DANFE oficial',
-                    'NFS-e modelo Prefeitura',
-                    'NF-e de Entrada (compras)',
-                    'Estoque automático',
-                    'Produtos com NCM/CFOP/CST',
-                    'Serviços com LC 116',
-                    'Transportadoras + RNTRC',
-                    'Frete CIF/FOB',
-                    'ICMS, IPI, ISS automático',
-                    'ISS retido na fonte',
-                    'Impressão / PDF oficial',
-                    'Clientes com IE',
-                  ].map((item) => (
-                    <div key={item} className="flex items-center gap-2">
-                      <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#FBBF24]/20">
-                        <Check className="h-2.5 w-2.5 text-[#FBBF24]" />
-                      </div>
-                      <span className="text-xs text-slate-300">{item}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
-                  <div>
-                    <p className="text-white font-bold text-xl">R$ 147,00<span className="text-slate-400 text-sm font-normal">/mês</span></p>
-                    <p className="text-slate-400 text-xs mt-0.5">Inclui todos os recursos do plano PRO</p>
-                  </div>
-                  <Button asChild size="sm" className="bg-[#FBBF24] hover:bg-[#F59E0B] text-[#111827] font-bold gap-1.5 shadow-lg shadow-[#FBBF24]/25 transition-transform hover:scale-[1.05]">
-                    <Link href={registerLink('premium')}>
-                      <Zap className="h-3.5 w-3.5" />
-                      Ativar Premium
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* linha de logos / tipos de empresa */}
-          <div className="mt-14 border-t border-white/10 pt-10">
-            <p className="text-center text-xs font-semibold uppercase tracking-widest text-slate-500 mb-6">Ideal para quem é</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {[
-                { icon: Building2, label: 'MEI e ME' },
-                { icon: Users, label: 'Prestadores de Serviço' },
-                { icon: ShoppingCart, label: 'Comércio e Varejo' },
-                { icon: Wrench, label: 'Assistência Técnica' },
-                { icon: Truck, label: 'Transportadoras' },
-                { icon: BarChart3, label: 'Escritórios Contábeis' },
-              ].map(({ icon: Icon, label }) => (
-                <div key={label} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 transition-colors hover:bg-white/10">
-                  <Icon className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-xs font-medium text-slate-300">{label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── INTRO ─────────────────────────────────────────────────────── */}
-      <section id="intro" className="relative overflow-hidden bg-[#F0FDF4] py-24">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#16A34A] opacity-10 blur-3xl animate-pulse-soft" />
-
-        <div className="relative mx-auto max-w-6xl px-5">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div>
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#16A34A]/30 bg-white px-3.5 py-1.5">
-                <Package className="h-3.5 w-3.5 text-[#16A34A]" />
-                <span className="text-xs font-bold uppercase tracking-widest text-[#16A34A]">SyncroMoney Intro</span>
-              </div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
-                Vende produtos de fornecedores em{' '}
-                <span className="text-[#16A34A]">consignação?</span>
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-[#374151]">
-                O Intro é a versão simples do SyncroMoney para quem tem loja. Você registra a mercadoria que chegou,
-                vende no PDV e, quando o fornecedor volta, fecha o acerto na hora, com recibo para ele confirmar pelo celular.
-                Sem planilha, sem caderno, sem esquecer quem deve a quem.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button asChild size="lg" className="bg-[#16A34A] hover:bg-[#15803D] text-white font-bold gap-2 shadow-lg shadow-[#16A34A]/25 transition-transform hover:scale-[1.03]">
-                  <Link href={registerLink('intro')}>
-                    Começar 14 dias grátis
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-                <p className="text-sm text-[#374151]">
-                  <strong className="text-[#111827]">R$ 57,90</strong>/mês depois do período grátis
-                </p>
-              </div>
-            </div>
-
-            <div className="animate-float">
-              <AcertoMockup />
-            </div>
-          </div>
-
-          {/* como funciona */}
-          <div className="mt-20">
-            <p className="mb-8 text-center text-sm font-semibold uppercase tracking-widest text-[#16A34A]">Como funciona</p>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { icon: Package, title: 'Entrada da mercadoria', desc: 'Cadastre o que chegou, com custo, margem de lucro e validade. À vista, a prazo ou em consignação.' },
-                { icon: ScanBarcode, title: 'Venda no PDV', desc: 'Leitor de código de barras e pagamento em Pix, crédito, débito, dinheiro ou fiado. O estoque baixa sozinho.' },
-                { icon: FileText, title: 'Acerto com o fornecedor', desc: 'Relatório por período com produto, quantidade, total vendido e valor a receber, mais o saldo para devolver ou trocar.' },
-                { icon: Send, title: 'Recibo e RECEBIDO', desc: 'Envie pelo WhatsApp. O fornecedor confere e confirma, e você guarda o comprovante com data e hora.' },
-              ].map(({ icon: Icon, title, desc }, i) => (
-                <div key={title} className="rounded-2xl border border-[#D1FAE5] bg-white p-6 shadow-sm">
-                  <div className="mb-4 flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#16A34A] text-sm font-bold text-white">{i + 1}</span>
-                    <Icon className="h-5 w-5 text-[#16A34A]" />
-                  </div>
-                  <p className="text-base font-bold text-[#111827]">{title}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#374151]">{desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* o que está incluído + preço */}
-          <div className="mt-16 grid gap-8 lg:grid-cols-3 lg:items-start">
-            <div className="rounded-2xl border border-[#D1FAE5] bg-white p-7 lg:col-span-2">
-              <p className="text-lg font-bold text-[#111827]">Tudo o que o Intro oferece</p>
-              <ul className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
-                {[
-                  'Cadastro de clientes, fornecedores e produtos',
-                  'Entrada de mercadoria com margem e validade',
-                  'Consignação com acerto por fornecedor',
-                  'PDV com leitor de código de barras',
-                  'Caixa do dia com entradas por forma de pagamento',
-                  'Estoque total da loja e por fornecedor',
-                  'Alerta de produtos vencendo',
-                  'Contas a pagar e a receber, com o total devido a cada fornecedor',
-                  'Dashboard e relatórios em PDF e Excel',
-                  'Recibo para o fornecedor confirmar pelo celular',
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-[#374151]">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D1FAE5] text-[#16A34A]">
-                      <Check className="h-3 w-3" />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-2xl border-2 border-[#16A34A] bg-white p-7 text-center shadow-xl shadow-[#16A34A]/10">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6B7280]">Intro</p>
-              <div className="mt-2 flex items-baseline justify-center gap-1">
-                <span className="text-4xl font-extrabold tracking-tight text-[#111827]">R$ 57,90</span>
-                <span className="text-sm text-[#6B7280]">/mês</span>
-              </div>
-              <p className="mt-1.5 text-sm text-[#374151]">14 dias grátis, sem cartão para começar</p>
-              <Button asChild size="lg" className="mt-6 w-full bg-[#16A34A] hover:bg-[#15803D] text-white font-bold shadow-md shadow-[#16A34A]/25 transition-transform hover:scale-[1.03]">
-                <Link href={registerLink('intro')}>Começar 14 dias grátis</Link>
-              </Button>
-              <p className="mt-3 text-xs text-[#6B7280]">Cancele quando quiser</p>
-              <p className="mt-5 border-t border-[#E5E7EB] pt-4 text-xs leading-relaxed text-[#6B7280]">
-                O Intro <strong className="text-[#374151]">não emite nota fiscal</strong>. Precisa emitir NF-e ou NFS-e?{' '}
-                <Link href="#pricing" className="font-semibold text-[#2563EB] hover:underline">Veja o plano Premium</Link>.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── DEPOIMENTOS ───────────────────────────────────────────────── */}
-      <section className="bg-[#F9FAFB] py-20">
-        <div className="mx-auto max-w-6xl px-5">
-          <div className="mb-12 text-center">
-            <div className="mb-3 flex justify-center gap-0.5">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="h-4 w-4 fill-[#FBBF24] text-[#FBBF24]" />
-              ))}
-            </div>
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#111827]">
-              Quem já usa o SyncroMoney
-            </h2>
-          </div>
-
-          <div className="flex flex-col gap-4 sm:grid sm:grid-cols-3">
-            <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
-              <div>
-                <div className="mb-5 flex gap-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-3.5 w-3.5 fill-[#FBBF24] text-[#FBBF24]" />
-                  ))}
-                </div>
-                <p className="text-[15px] font-medium leading-relaxed text-[#111827]">
-                  &ldquo;{TESTIMONIALS[0].text}&rdquo;
-                </p>
-              </div>
-              <div className="mt-6 flex items-center gap-3">
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-                  style={{ background: TESTIMONIALS[0].color }}
-                >
-                  {TESTIMONIALS[0].initial}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[#111827]">{TESTIMONIALS[0].name}</p>
-                  <p className="text-xs text-[#6B7280]">
-                    {TESTIMONIALS[0].role} · {TESTIMONIALS[0].company}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {TESTIMONIALS.slice(1).map((t) => (
-                <div
-                  key={t.name}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
-                >
-                  <div>
-                    <div className="mb-4 flex gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="h-3.5 w-3.5 fill-[#FBBF24] text-[#FBBF24]" />
-                      ))}
-                    </div>
-                    <p className="text-sm leading-relaxed text-[#374151]">
-                      &ldquo;{t.text}&rdquo;
-                    </p>
-                  </div>
-                  <div className="mt-5 flex items-center gap-3">
-                    <div
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                      style={{ background: t.color }}
-                    >
-                      {t.initial}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-[#111827]">{t.name}</p>
-                      <p className="text-xs text-[#6B7280]">
-                        {t.role} · {t.company}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DBEAFE] bg-[#EFF6FF] p-6 text-center">
-                <p className="text-4xl font-extrabold text-[#2563EB]">97%</p>
-                <p className="mt-1 text-sm font-medium text-[#374151]">de satisfação</p>
-                <p className="mt-2 text-xs text-[#6B7280]">
-                  em pesquisa com nossos clientes ativos
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── PREÇOS ────────────────────────────────────────────────────── */}
-      <section id="pricing" className="bg-white py-20">
-        <div className="mx-auto max-w-6xl px-5">
-          <div className="mb-14 text-center">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#2563EB]">
-              Preços
-            </p>
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
-              Simples e transparente
-            </h2>
-            <p className="mt-3 text-[#6B7280]">
-              Escolha o plano que combina com o seu negócio e teste 14 dias grátis. Sem cartão de crédito para começar.
-            </p>
-          </div>
-
-          <div className="mx-auto grid max-w-md gap-6 pt-6 lg:max-w-6xl lg:grid-cols-3">
-            {PLANS.map((plan) => (
-              <div
-                key={plan.name}
-                className={`relative flex flex-col rounded-2xl p-7 transition-transform duration-300 hover:-translate-y-1 ${
-                  plan.premium
-                    ? 'border-2 border-[#FBBF24] bg-[#0F172A] shadow-xl shadow-[#FBBF24]/10'
-                    : plan.intro
-                    ? 'border-2 border-[#16A34A] bg-white shadow-xl shadow-[#16A34A]/10'
-                    : plan.highlight
-                    ? 'border-2 border-[#2563EB] bg-white shadow-xl shadow-[#2563EB]/10'
-                    : 'border border-[#E5E7EB] bg-[#F9FAFB]'
-                }`}
-              >
-                {plan.badge && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold shadow-md ${
-                      plan.premium
-                        ? 'bg-[#FBBF24] text-[#111827]'
-                        : plan.intro
-                        ? 'bg-[#16A34A] text-white'
-                        : 'bg-[#2563EB] text-white'
-                    }`}>
-                      <Zap className="h-3 w-3" />
-                      {plan.badge}
-                    </span>
-                  </div>
-                )}
-
-                <div className="mb-5">
-                  <p className={`text-sm font-bold uppercase tracking-wider ${plan.premium ? 'text-[#FBBF24]' : 'text-[#6B7280]'}`}>
-                    {plan.name}
-                  </p>
-                  <div className="mt-2 flex items-baseline gap-1">
-                    <span className={`text-4xl font-extrabold tracking-tight ${plan.premium ? 'text-white' : 'text-[#111827]'}`}>
-                      {plan.price}
-                    </span>
-                    <span className={`text-sm ${plan.premium ? 'text-slate-400' : 'text-[#6B7280]'}`}>{plan.period}</span>
-                  </div>
-                  <p className={`mt-1.5 text-sm ${plan.premium ? 'text-slate-400' : 'text-[#6B7280]'}`}>{plan.description}</p>
-                  {plan.savings && (
-                    <p className="mt-1 text-xs font-semibold text-[#16A34A]">{plan.savings}</p>
-                  )}
-                </div>
-
-                <ul className="mb-7 flex-1 space-y-3">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className={`flex items-center gap-2.5 text-sm ${plan.premium ? 'text-slate-300' : 'text-[#374151]'}`}>
-                      <div
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                          plan.premium
-                            ? 'bg-[#FBBF24]/20 text-[#FBBF24]'
-                            : plan.highlight
-                            ? 'bg-[#DBEAFE] text-[#2563EB]'
-                            : 'bg-[#D1FAE5] text-[#16A34A]'
-                        }`}
-                      >
-                        <Check className="h-3 w-3" />
-                      </div>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <Button
-                  asChild
-                  size="lg"
-                  className={
-                    plan.premium
-                      ? 'w-full bg-[#FBBF24] hover:bg-[#F59E0B] text-[#111827] font-bold shadow-md shadow-[#FBBF24]/25 transition-transform hover:scale-[1.03]'
-                      : plan.intro
-                      ? 'w-full bg-[#16A34A] hover:bg-[#15803D] text-white shadow-md shadow-[#16A34A]/25 transition-transform hover:scale-[1.03]'
-                      : plan.highlight
-                      ? 'w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-md shadow-[#2563EB]/25 transition-transform hover:scale-[1.03]'
-                      : 'w-full'
-                  }
-                  variant={plan.premium || plan.highlight || plan.intro ? 'default' : 'outline'}
-                >
-                  <Link href={registerLink(plan.key)}>
-                    {plan.cta}
-                  </Link>
-                </Button>
-
-                <p className={`mt-3 text-center text-xs ${plan.premium ? 'text-slate-500' : 'text-[#9CA3AF]'}`}>
-                  {plan.trial ? '14 dias grátis · Cancele quando quiser' : 'Cobrança desde o primeiro dia · Cancele quando quiser'}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-10 flex justify-center">
-            <a
-              href={waLink('Olá, Jarbas! Tenho uma dúvida sobre os planos do SyncroMoney.')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D1FAE5] bg-[#F0FDF4] px-5 py-2.5 text-sm font-semibold text-[#16A34A] transition-transform hover:scale-105 hover:bg-[#DCFCE7]"
-            >
-              <HelpCircle className="h-4 w-4" />
-              Tire suas dúvidas
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA FINAL ─────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[#2563EB] py-20">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white opacity-5 animate-float-slow" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-white opacity-5 animate-float" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,1) 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-          }}
-        />
-
-        <div className="relative mx-auto max-w-3xl px-5 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5">
-            <span className="text-xs font-semibold text-white/90">
-              500+ empresas já organizaram suas finanças
-            </span>
-          </div>
-
-          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Pronto para ter controle total do seu dinheiro?
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/75">
-            Comece grátis por 14 dias. Sem cartão de crédito, sem contrato.
-            Suas finanças organizadas em menos de 5 minutos.
-          </p>
-
-          <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
-            <BotaoTesteGratis
-              size="lg"
-              className="bg-white text-[#2563EB] hover:bg-[#F9FAFB] gap-2 px-8 font-bold shadow-lg transition-transform hover:scale-[1.04]"
-            >
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <BotaoTesteGratis size="lg" className={BTN_VERDE}>
               Começar 14 dias grátis
-              <ArrowRight className="h-4 w-4" />
             </BotaoTesteGratis>
-            <Button
-              size="lg"
-              asChild
-              className="border border-white/40 bg-transparent text-white hover:bg-white/15 hover:text-white"
-              variant="outline"
-            >
-              <Link href="/login">Já tenho conta</Link>
-            </Button>
+            <a href="#comparar" className={BTN_BORDA}>
+              Ver qual versão serve para mim
+            </a>
           </div>
+          <p className="mt-4 text-sm text-[#6B7280]">Sem cartão de crédito · Cancele quando quiser</p>
 
-          <a
-            href={waLink('Olá! Quero conversar com a equipe do SyncroMoney antes de assinar.')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white hover:underline"
-          >
-            <Headset className="h-3.5 w-3.5" />
-            Prefere conversar primeiro? Fale com a equipe
-          </a>
-
-          <p className="mt-4 text-xs text-white/50">
-            Grátis por 14 dias · Sem cartão · Cancele a qualquer momento
-          </p>
+          <div className="mx-auto mt-12 grid max-w-4xl gap-4 text-left sm:grid-cols-3">
+            {[
+              { n: 'INTRO', t: 'Organiza o dia a dia e faz orçamento', c: 'border-[#A7F3D0]' },
+              { n: 'PRO', t: 'Gestão financeira completa', c: 'border-[#BFDBFE]' },
+              { n: 'PREMIUM', t: 'Tudo, com PDV fiscal e notas fiscais', c: 'border-[#111827]' },
+            ].map((v) => (
+              <a key={v.n} href="#versoes" className={`rounded-2xl border-2 ${v.c} bg-white p-5 shadow-sm transition-shadow hover:shadow-md`}>
+                <p className="text-sm font-black tracking-wider text-[#111827]">{v.n}</p>
+                <p className="mt-1 text-sm text-[#374151]">{v.t}</p>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ── WHATSAPP FLUTUANTE ────────────────────────────────────────── */}
-      <a
-        href={waLink('Olá! Quero saber mais sobre o SyncroMoney.')}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Falar no WhatsApp"
-        className="fixed bottom-24 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg shadow-black/20 transition-transform duration-200 hover:scale-110 animate-float"
-        style={{ background: '#25D366' }}
-      >
-        <MessageCircle className="h-7 w-7 text-white" fill="white" strokeWidth={0} />
-      </a>
+      {/* 2. HELENA COM O CLIENTE */}
+      <section id="helena" className="bg-[#F0FDF4]">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:py-24 lg:grid-cols-2">
+          <div>
+            <Eyebrow>Conheça a Helena</Eyebrow>
+            <Titulo className="mt-4">A gente explica do seu jeito.</Titulo>
+            <p className="mt-5 text-lg leading-relaxed text-[#374151]">
+              A Helena é a nossa assistente. Ela conversa com você como conversaria com um cliente: sem termos difíceis, mostrando o que você precisa fazer e o que o sistema faz sozinho.
+            </p>
+            <ul className="mt-6 space-y-3 text-base font-medium text-[#111827]">
+              {['Você lança, o sistema organiza.', 'Você manda o orçamento, o cliente aprova no celular.', 'Você vê quanto entrou e quanto sobrou.'].map((t) => (
+                <li key={t} className="flex items-start gap-3">
+                  <Check className="mt-1 h-5 w-5 shrink-0 text-[#059669]" strokeWidth={3} />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <a
+              href={waLink('Olá! Quero conhecer o SyncroMoney.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${BTN_VERDE} mt-8`}
+            >
+              <MessageCircle className="h-5 w-5" /> Falar no WhatsApp
+            </a>
+          </div>
+          <ImagemHelena imagem={IMAGENS_HELENA.cliente} legenda="Imagem da Helena atendendo um cliente (a ser incluída)." />
+        </div>
+      </section>
+
+      {/* 3. AS 3 VERSÕES */}
+      <section id="versoes" className="bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Eyebrow>As versões</Eyebrow>
+            <Titulo className="mt-4">Comece pequeno. Cresça sem trocar de sistema.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">Cada versão foi pensada para uma necessidade. Da menor para a maior:</p>
+          </div>
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {VERSOES_LANDING.map((v) => {
+              const premium = v.id === 'premium'
+              return (
+                <article
+                  key={v.id}
+                  className={`flex flex-col rounded-2xl border-2 p-7 ${
+                    premium ? 'border-[#111827] bg-[#111827] text-white' : 'border-[#E5E7EB] bg-white text-[#111827]'
+                  }`}
+                >
+                  <p className={`text-sm font-black tracking-widest ${premium ? 'text-[#34D399]' : 'text-[#059669]'}`}>{v.nome}</p>
+                  <p className="mt-2 text-3xl font-black">
+                    {v.preco}
+                    <span className={`text-base font-medium ${premium ? 'text-gray-300' : 'text-[#6B7280]'}`}>/mês</span>
+                  </p>
+                  <p className="mt-3 text-lg font-bold">{v.para}</p>
+                  <p className={`mt-1 text-sm ${premium ? 'text-gray-300' : 'text-[#6B7280]'}`}>{v.resumo}</p>
+                  <ul className="mt-5 flex-1 space-y-3">
+                    {v.itens.map((i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-sm">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={3} />
+                        <span>{i}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {v.aviso && (
+                    <p className={`mt-5 rounded-lg px-3 py-2 text-xs font-medium ${premium ? 'bg-white/10 text-gray-200' : 'bg-amber-50 text-amber-900'}`}>
+                      {v.aviso}
+                    </p>
+                  )}
+                  <Link href={registro(v.id)} className={`${premium ? 'bg-[#059669] hover:bg-[#047857] text-white' : 'bg-[#111827] hover:bg-black text-white'} mt-6 inline-flex h-12 items-center justify-center rounded-xl text-base font-bold transition-colors`}>
+                    Começar 14 dias grátis
+                  </Link>
+                  <a href="#comparar" className={`mt-3 text-center text-sm font-semibold ${premium ? 'text-[#34D399]' : 'text-[#2563EB]'} hover:underline`}>
+                    Ver tudo na tabela
+                  </a>
+                </article>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. ORÇAMENTOS (bloco-slide da Helena) */}
+      <section id="orcamentos" className="bg-[#EFF6FF]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="grid items-center gap-10 lg:grid-cols-2">
+            <div className="order-2 lg:order-1">
+              <ImagemHelena imagem={IMAGENS_HELENA.orcamentos} legenda="Imagem da Helena apresentando o slide de Orçamentos (a ser incluída)." />
+            </div>
+            <div className="order-1 lg:order-2">
+              <span className="inline-block rounded-full bg-[#DBEAFE] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">O diferencial</span>
+              <Titulo className="mt-4">Orçamento que vira venda, cobrança e agenda.</Titulo>
+              <p className="mt-5 text-lg leading-relaxed text-[#374151]">
+                Monte o orçamento no celular, na frente do cliente. Ele aprova assinando com o dedo, paga o sinal por Pix e o serviço já fica anotado.
+              </p>
+            </div>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { i: Wrench, t: 'Modelos por ofício', d: 'Eletricista, CFTV e alarme, ar-condicionado, gesseiro, serralheiro, pintor, pedreiro, vidraceiro e encanador.' },
+              { i: FileSignature, t: 'PDF com a sua logo', d: 'Envio por link ou WhatsApp, com validade e aceite online.' },
+              { i: QrCode, t: 'Pix com QR Code', d: 'Sinal e parcelas viram conta a receber automaticamente.' },
+              { i: Send, t: 'Aviso para você', d: 'Você sabe quando o cliente abre, aprova ou recusa.' },
+              { i: Receipt, t: 'Lucro e margem', d: 'Aviso de prejuízo antes de enviar. Lista de compras do orçamento.' },
+              { i: ShoppingCart, t: 'Ordem de serviço e recibo', d: 'Do orçamento aprovado ao recibo para o cliente.' },
+            ].map(({ i: Icon, t, d }) => (
+              <div key={t} className="rounded-2xl border border-[#BFDBFE] bg-white p-5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#2563EB]"><Icon className="h-5 w-5" /></span>
+                <p className="mt-3 font-bold text-[#111827]">{t}</p>
+                <p className="mt-1 text-sm text-[#374151]">{d}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-sm text-[#6B7280]">Os cálculos opcionais são uma ajuda. Confira os valores antes de enviar ao cliente.</p>
+          <BotaoTesteGratis size="lg" className={`${BTN_VERDE} mt-6`}>Testar orçamentos grátis por 14 dias</BotaoTesteGratis>
+        </div>
+      </section>
+
+      {/* 5. TABELA COMPARATIVA */}
+      <section id="comparar" className="bg-white">
+        <div className="mx-auto max-w-5xl px-5 py-16 sm:py-24">
+          <div className="text-center">
+            <Titulo>Veja o que cada versão tem.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">
+              <Check className="mr-1 inline h-5 w-5 text-[#059669]" strokeWidth={3} /> significa que a versão tem a ferramenta.
+            </p>
+          </div>
+          <div className="mt-10 overflow-x-auto rounded-2xl border border-[#E5E7EB]">
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="bg-[#F9FAFB]">
+                  <th scope="col" className="sticky left-0 z-10 bg-[#F9FAFB] px-4 py-4 text-xs font-bold uppercase tracking-wider text-[#6B7280]">Ferramenta</th>
+                  {VERSOES_LANDING.map((v) => (
+                    <th key={v.id} scope="col" className="px-3 py-4 text-center">
+                      <span className="block text-sm font-black tracking-wider text-[#111827]">{v.nome}</span>
+                      <span className="block text-xs font-medium text-[#6B7280]">{v.preco}/mês</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              {TABELA_VERSOES.map((g) => (
+                <tbody key={g.titulo}>
+                  <tr>
+                    <th colSpan={4} scope="colgroup" className="bg-[#ECFDF5] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#047857]">{g.titulo}</th>
+                  </tr>
+                  {g.linhas.map((l) => (
+                    <tr key={l.nome} className="border-t border-[#F3F4F6]">
+                      <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-3 text-left font-medium text-[#374151]">{l.nome}</th>
+                      <td className="px-3 py-3 text-center"><CelulaTabela valor={l.intro} /></td>
+                      <td className="px-3 py-3 text-center"><CelulaTabela valor={l.pro} /></td>
+                      <td className="px-3 py-3 text-center"><CelulaTabela valor={l.premium} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+              <tfoot>
+                <tr className="border-t border-[#E5E7EB] bg-[#F9FAFB]">
+                  <td className="sticky left-0 bg-[#F9FAFB] px-4 py-4" />
+                  {VERSOES_LANDING.map((v) => (
+                    <td key={v.id} className="px-3 py-4 text-center">
+                      <Link href={registro(v.id)} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#059669] px-4 text-sm font-bold text-white hover:bg-[#047857]">Começar</Link>
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-[#6B7280]">{NOTA_TABELA}</p>
+        </div>
+      </section>
+
+      {/* 6. PREÇOS */}
+      <section id="precos" className="bg-[#F9FAFB]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="text-center">
+            <Titulo>Preço simples. Sem fidelidade.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">Pagamento mensal. 14 dias grátis em qualquer versão, sem cartão para testar.</p>
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {VERSOES_LANDING.map((v) => (
+              <div key={v.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-7 text-center shadow-sm">
+                <p className="text-sm font-black tracking-widest text-[#059669]">{v.nome}</p>
+                <p className="mt-3 text-4xl font-black text-[#111827]">{v.preco}</p>
+                <p className="text-sm text-[#6B7280]">por mês</p>
+                <p className="mt-3 text-sm font-medium text-[#374151]">{v.para}</p>
+                <Link href={registro(v.id)} className={`${BTN_VERDE} mt-6 w-full`}>Começar 14 dias grátis</Link>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm text-[#6B7280]">Pagamento por Pix ou cartão, pelo Asaas. Os termos estão em <Link href="/termos" className="underline">Termos de uso</Link>.</p>
+        </div>
+      </section>
+
+      {/* 7. PDV: NÃO FISCAL x FISCAL */}
+      <section id="pdv" className="bg-white">
+        <div className="mx-auto max-w-5xl px-5 py-16 sm:py-24">
+          <div className="text-center">
+            <Titulo>PDV: entenda a diferença.</Titulo>
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border-2 border-[#E5E7EB] p-7">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">INTRO e PRO</p>
+              <h3 className="mt-2 text-2xl font-black text-[#111827]">PDV não fiscal</h3>
+              <p className="mt-3 text-[#374151]">Serve para o seu controle: vende, baixa o estoque, controla o caixa e o fiado. Não emite cupom nem nota fiscal e não faz escrituração contábil.</p>
+            </div>
+            <div className="rounded-2xl border-2 border-[#111827] bg-[#111827] p-7 text-white">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#34D399]">PREMIUM</p>
+              <h3 className="mt-2 text-2xl font-black">PDV fiscal</h3>
+              <p className="mt-3 text-gray-200">Emite o cupom fiscal (NFC-e) na hora da venda, direto do PDV. Precisa de certificado digital A1 e do CSC da NFC-e. A emissão está em validação com clientes reais.</p>
+            </div>
+          </div>
+          <AvisoPdv className="mt-8" />
+        </div>
+      </section>
+
+      {/* 8. PARA QUEM É */}
+      <section id="para-quem" className="bg-[#F0FDF4]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Titulo>Feito para MEI e Simples Nacional.</Titulo>
+            <p className="mt-4 text-lg text-[#374151]">
+              O SyncroMoney atende empresas do Simples Nacional e MEI. Se a sua empresa é de outro regime (Lucro Presumido ou Lucro Real), o sistema não é indicado para emitir notas fiscais.
+            </p>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { i: Wrench, t: 'Instalador e eletricista' },
+              { i: HardHat, t: 'Prestador de serviço: gesso, pintura, serralheria, ar-condicionado' },
+              { i: Store, t: 'Lojista e comércio pequeno' },
+              { i: Briefcase, t: 'Engenheiro, arquiteto e pequena construtora' },
+            ].map(({ i: Icon, t }) => (
+              <div key={t} className="rounded-2xl border border-[#BBF7D0] bg-white p-5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#059669]"><Icon className="h-5 w-5" /></span>
+                <p className="mt-3 font-bold text-[#111827]">{t}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm text-[#6B7280]">O SyncroMoney não substitui o seu contador.</p>
+        </div>
+      </section>
+
+      {/* 9. FAQ */}
+      <section id="duvidas" className="bg-white">
+        <div className="mx-auto max-w-3xl px-5 py-16 sm:py-24">
+          <Titulo className="text-center">Perguntas frequentes</Titulo>
+          <div className="mt-10 divide-y divide-[#E5E7EB] rounded-2xl border border-[#E5E7EB]">
+            {FAQ.map((f) => (
+              <details key={f.p} className="group p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-[#111827]">
+                  {f.p}
+                  <span className="text-xl text-[#059669] transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-[#374151]">{f.r}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 10. CHAMADA FINAL */}
+      <section className="bg-[#059669]">
+        <div className="mx-auto max-w-4xl px-5 py-16 text-center sm:py-20">
+          <h2 className="text-3xl font-black leading-tight text-white sm:text-5xl">Comece hoje. Em 14 dias você vê a diferença.</h2>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {VERSOES_LANDING.map((v) => (
+              <Link key={v.id} href={registro(v.id)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-base font-bold text-[#047857] transition-colors hover:bg-[#ECFDF5]">
+                Quero o {v.nome} <ArrowRight className="h-4 w-4" />
+              </Link>
+            ))}
+          </div>
+          <a href={waLink('Olá! Tenho uma dúvida sobre o SyncroMoney.')} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white underline">
+            <MessageCircle className="h-4 w-4" /> Tirar dúvida no WhatsApp
+          </a>
+        </div>
+      </section>
     </>
   )
 }

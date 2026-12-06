@@ -127,7 +127,7 @@ export function textoComprovante(
     `TOTAL: ${brl(Number(venda.total))}`,
     ...venda.vendas_pagamentos.map((p) => `${p.forma_pagamento_nome}: ${brl(Number(p.valor))}${Number(p.troco) > 0 ? ` (troco ${brl(Number(p.troco))})` : ''}`),
     '',
-    'Comprovante sem valor fiscal.',
+    'Comprovante sem valor fiscal. PDV de controle interno: não substitui cupom fiscal nem nota fiscal.',
   ]
   return linhas.filter((l, i, arr) => !(l === '' && arr[i - 1] === '') ).join('\n').trim()
 }

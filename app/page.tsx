@@ -2,45 +2,49 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import Script from 'next/script'
+import Image from 'next/image'
+import type { Metadata } from 'next'
 import { BotaoTesteGratis } from '@/components/marketing/escolha-versao'
 import { Button } from '@/components/ui/button'
-import { MarketingLogo } from '@/components/shared/MarketingLogo'
 import { LandingPageContent } from '@/components/marketing/landing-page'
+
+export const metadata: Metadata = {
+  title: { absolute: 'SyncroMoney: financeiro, orçamentos e PDV para MEI e Simples Nacional' },
+  description: 'Três versões do SyncroMoney: INTRO para organizar e orçar, PRO para gestão financeira completa e PREMIUM com PDV fiscal e notas fiscais. Para MEI e Simples Nacional. 14 dias grátis, sem cartão.',
+}
+
+const NAV = [
+  { href: '#versoes', label: 'Versões' },
+  { href: '#orcamentos', label: 'Orçamentos' },
+  { href: '#comparar', label: 'Comparar' },
+  { href: '#precos', label: 'Preços' },
+  { href: '#duvidas', label: 'Dúvidas' },
+]
 
 function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-0 h-24 relative">
-        {/* Logo absoluta — sai do fluxo, não afeta a altura h-16 do header */}
-        <div className="absolute left-5 top-1/2 -translate-y-1/2 z-10 [&_img]:max-w-[150px] sm:[&_img]:max-w-none">
-          <MarketingLogo />
-        </div>
-        {/* Espaço fixo no lugar da logo */}
-        <div className="w-36 shrink-0 sm:w-56" />
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5">
+        <Link href="/" aria-label="SyncroMoney">
+          <Image src="/logo-transparente.png" alt="SyncroMoney" width={600} height={200} className="h-16 w-auto object-contain logo-img" priority />
+        </Link>
         <nav className="hidden items-center gap-7 md:flex">
-          <Link href="#features" className="text-sm font-medium text-[#6B7280] hover:text-[#111827] transition-colors">Funcionalidades</Link>
-          <Link href="#fiscal" className="text-sm font-medium text-[#6B7280] hover:text-[#111827] transition-colors flex items-center gap-1">
-            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
-            Fiscal Premium
-          </Link>
-          <Link href="#intro" className="text-sm font-medium text-[#6B7280] hover:text-[#111827] transition-colors flex items-center gap-1">
-            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
-            Intro
-          </Link>
-          <Link href="#pricing" className="text-sm font-medium text-[#6B7280] hover:text-[#111827] transition-colors">Preços</Link>
+          {NAV.map(({ href, label }) => (
+            <Link key={href} href={href} className="text-sm font-medium text-[#374151] transition-colors hover:text-[#059669]">{label}</Link>
+          ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex text-[#6B7280] hover:text-[#111827]">
+          <Button variant="ghost" size="sm" asChild className="hidden text-[#374151] hover:text-[#111827] sm:inline-flex">
             <Link href="/login">Entrar</Link>
           </Button>
-          <BotaoTesteGratis size="sm" className="bg-[#059669] hover:bg-[#047857] text-white shadow-sm px-4">
+          <BotaoTesteGratis size="sm" className="bg-[#059669] px-4 font-bold text-white shadow-sm hover:bg-[#047857]">
             Teste grátis<span className="hidden sm:inline"> — 14 dias</span>
           </BotaoTesteGratis>
         </div>
       </div>
       <div className="flex items-center gap-1 overflow-x-auto border-t border-[#F3F4F6] bg-white px-5 py-2 md:hidden">
-        {[{ href: '#features', label: 'Funcionalidades' }, { href: '#fiscal', label: '⚡ Fiscal' }, { href: '#intro', label: 'Intro' }, { href: '#pricing', label: 'Preços' }, { href: '/login', label: 'Entrar' }].map(({ href, label }) => (
-          <Link key={href} href={href} className="shrink-0 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-medium text-[#6B7280] hover:border-[#059669] hover:text-[#059669] transition-colors">{label}</Link>
+        {[...NAV, { href: '/login', label: 'Entrar' }].map(({ href, label }) => (
+          <Link key={href} href={href} className="shrink-0 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-medium text-[#374151] transition-colors hover:border-[#059669] hover:text-[#059669]">{label}</Link>
         ))}
       </div>
     </header>
@@ -53,22 +57,22 @@ function Footer() {
       <div className="mx-auto max-w-6xl px-5 py-10">
         <div className="flex flex-col gap-8 md:flex-row md:justify-between">
           <div className="flex flex-col gap-3">
-            <MarketingLogo size="sm" />
-            <p className="max-w-xs text-xs text-[#6B7280] leading-relaxed">
-              Controle financeiro completo para pequenas e médias empresas.
+            <Image src="/logo-transparente.png" alt="SyncroMoney" width={600} height={200} className="h-10 w-auto object-contain logo-img" />
+            <p className="max-w-xs text-xs leading-relaxed text-[#6B7280]">
+              Financeiro, orçamentos e PDV para MEI e Simples Nacional.
             </p>
+            <a href="mailto:syncromoney@nusystem.com.br" className="text-xs font-medium text-[#047857] hover:underline">syncromoney@nusystem.com.br</a>
           </div>
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 gap-10">
             {[
-              { title: 'Produto', items: [{ label: 'Funcionalidades', href: '#features' }, { label: 'SyncroMoney Intro', href: '#intro' }, { label: 'Preços', href: '#pricing' }, { label: 'Entrar', href: '/login' }] },
-              { title: 'Empresa', items: [{ label: 'Sobre', href: '#' }, { label: 'Contato', href: '#' }, { label: 'Blog', href: '#' }] },
+              { title: 'Produto', items: [{ label: 'Versões', href: '#versoes' }, { label: 'Comparar', href: '#comparar' }, { label: 'Preços', href: '#precos' }, { label: 'Entrar', href: '/login' }] },
               { title: 'Legal', items: [{ label: 'Privacidade', href: '/privacidade' }, { label: 'Termos', href: '/termos' }, { label: 'Cookies', href: '/cookies' }] },
             ].map(({ title, items }) => (
               <div key={title}>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#111827]">{title}</p>
                 <ul className="space-y-2">
                   {items.map((item) => (
-                    <li key={item.label}><Link href={item.href} className="text-xs text-[#6B7280] hover:text-[#111827] transition-colors">{item.label}</Link></li>
+                    <li key={item.label}><Link href={item.href} className="text-xs text-[#6B7280] transition-colors hover:text-[#111827]">{item.label}</Link></li>
                   ))}
                 </ul>
               </div>
@@ -76,8 +80,11 @@ function Footer() {
           </div>
         </div>
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-[#E5E7EB] pt-6 sm:flex-row">
-          <p className="text-xs text-[#6B7280]">© {new Date().getFullYear()} SyncroMoney. Todos os direitos reservados.</p>
-          <p className="text-xs text-[#6B7280]">Feito no Brasil 🇧🇷</p>
+          <p className="text-xs text-[#6B7280]">
+            © {new Date().getFullYear()} SyncroMoney, um produto{' '}
+            <a href="https://nusystem.com.br" target="_blank" rel="noopener noreferrer" className="underline">NuSystem Tecnologia</a>. Todos os direitos reservados.
+          </p>
+          <p className="text-xs text-[#6B7280]">Feito no Brasil</p>
         </div>
       </div>
     </footer>
