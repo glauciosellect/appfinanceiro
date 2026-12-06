@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { normalizarCnaes, limparCnae, type CnaeEmpresa } from '@/lib/fiscal/cnae'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ interface FiscalConfig {
   mostrar_email?: boolean
   nfse_im_no_cnc?: boolean
   nfse_aliquota_total_sn?: number | null
+  cnaes?: unknown
 }
 
 export default function FiscalTab({ userId }: { userId: string }) {
@@ -48,13 +50,17 @@ export default function FiscalTab({ userId }: { userId: string }) {
   const [salvandoOrcamento, setSalvandoOrcamento] = useState(false)
   const [aliquotaTotalSn, setAliquotaTotalSn] = useState('')
   const [salvandoNfseDados, setSalvandoNfseDados] = useState(false)
+  const [cnaes, setCnaes] = useState<CnaeEmpresa[]>([])
+  const [novoCnae, setNovoCnae] = useState('')
+  const [buscandoCnaes, setBuscandoCnaes] = useState(false)
+  const [salvandoCnaes, setSalvandoCnaes] = useState(false)
   const certInputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
 
   useEffect(() => {
     if (!userId) return
     Promise.all([
-      createClient().from('fiscal_config').select('habilita_nfse,habilita_nfe,contora_status,contora_erro,certificado_status,ativo,cnpj,numero_proximo_nfe,serie_nfe,numero_proximo_nfse,serie_nfse,logo_url,mostrar_logo,mostrar_cnpj,mostrar_endereco,mostrar_telefone,mostrar_email,nfse_im_no_cnc,nfse_aliquota_total_sn').eq('user_id', userId).single(),
+      createClient().from('fiscal_config').select('habilita_nfse,habilita_nfe,contora_status,contora_erro,certificado_status,ativo,cnpj,numero_proximo_nfe,serie_nfe,numero_proximo_nfse,serie_nfse,logo_url,mostrar_logo,mostrar_cnpj,mostrar_endereco,mostrar_telefone,mostrar_email,nfse_im_no_cnc,nfse_aliquota_total_sn,cnaes').eq('user_id', userId).single(),
       createClient().from('perfil_empresa').select('cnpj_cpf, razao_social').eq('user_id', userId).single(),
     ]).then(([{ data: fiscal }, { data: perfil }]) => {
       if (fiscal) {
@@ -64,6 +70,7 @@ export default function FiscalTab({ userId }: { userId: string }) {
         setNumeroProximoNfse(String(fiscal.numero_proximo_nfse ?? 1))
         setSerieNfse(fiscal.serie_nfse ?? 'RPS')
         setAliquotaTotalSn(fiscal.nfse_aliquota_total_sn != null ? String(fiscal.nfse_aliquota_total_sn) : '')
+        setCnaes(normalizarCnaes(fiscal.cnaes))
       }
       setPerfilOk(!!(perfil?.cnpj_cpf && perfil?.razao_social))
       setLoading(false)
@@ -88,6 +95,51 @@ export default function FiscalTab({ userId }: { userId: string }) {
       toast('Erro ao salvar configurações do orçamento', 'error')
     } finally {
       setSalvandoOrcamento(false)
+    }
+  }
+
+  async function handleBuscarCnaes() {
+    const digits = (config.cnpj ?? '').replace(/\D/g, '')
+    if (digits.length !== 14) {
+      toast('O CNPJ da empresa precisa estar ativo no fiscal para buscar os CNAEs', 'error')
+      return
+    }
+    setBuscandoCnaes(true)
+    try {
+      const res = await fetch(`/api/cnpj/${digits}`)
+      const json = await res.json() as { cnaes?: unknown; error?: string }
+      if (!res.ok) { toast(json.error ?? 'Não foi possível consultar o CNPJ', 'error'); return }
+      const lista = normalizarCnaes(json.cnaes)
+      if (lista.length === 0) { toast('A consulta não devolveu CNAEs. Digite manualmente.', 'error'); return }
+      setCnaes(lista)
+      toast('CNAEs carregados. Confira e clique em Salvar.', 'success')
+    } catch {
+      toast('Erro ao consultar o CNPJ', 'error')
+    } finally {
+      setBuscandoCnaes(false)
+    }
+  }
+
+  function handleAdicionarCnae() {
+    const codigo = limparCnae(novoCnae)
+    if (codigo.length !== 7) { toast('O CNAE tem 7 dígitos', 'error'); return }
+    setCnaes(normalizarCnaes([...cnaes, { codigo, descricao: '', principal: false }]))
+    setNovoCnae('')
+  }
+
+  async function handleSalvarCnaes() {
+    setSalvandoCnaes(true)
+    try {
+      const { error } = await createClient().from('fiscal_config').update({
+        cnaes: normalizarCnaes(cnaes),
+        updated_at: new Date().toISOString(),
+      }).eq('user_id', userId)
+      if (error) throw error
+      toast('CNAEs salvos!', 'success')
+    } catch {
+      toast('Erro ao salvar os CNAEs', 'error')
+    } finally {
+      setSalvandoCnaes(false)
     }
   }
 
@@ -332,6 +384,61 @@ export default function FiscalTab({ userId }: { userId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {/* CNAEs da empresa */}
+      {config.habilita_nfse && isAtivo && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-5 w-5 text-green-600" />
+              CNAEs da empresa
+            </CardTitle>
+            <p className="text-sm text-gray-500">
+              Atividades registradas no CNPJ. A nota usa o CNAE principal; se houver mais de um, você escolhe na emissão.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {cnaes.length === 0 && <p className="text-sm text-gray-500">Nenhum CNAE cadastrado ainda.</p>}
+            {cnaes.map(c => (
+              <div key={c.codigo} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="cnae-principal"
+                  checked={c.principal}
+                  onChange={() => setCnaes(cnaes.map(x => ({ ...x, principal: x.codigo === c.codigo })))}
+                  title="Principal"
+                />
+                <span className="font-mono">{c.codigo}</span>
+                <span className="flex-1 text-gray-600">{c.descricao}{c.principal ? ' (principal)' : ''}</span>
+                <button type="button" className="text-xs text-red-600" onClick={() => setCnaes(normalizarCnaes(cnaes.filter(x => x.codigo !== c.codigo)))}>Remover</button>
+              </div>
+            ))}
+            <div className="flex items-center gap-2">
+              <Input
+                className="w-32"
+                inputMode="numeric"
+                maxLength={7}
+                placeholder="0000000"
+                value={novoCnae}
+                onChange={e => setNovoCnae(e.target.value.replace(/\D/g, '').slice(0, 7))}
+              />
+              <Button type="button" variant="outline" onClick={handleAdicionarCnae}>Adicionar</Button>
+              <Button type="button" variant="outline" onClick={handleBuscarCnaes} disabled={buscandoCnaes}>
+                {buscandoCnaes ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Buscar pelo CNPJ
+              </Button>
+            </div>
+            <Button
+              className="w-full gap-2 bg-green-600 hover:bg-green-700 text-white"
+              onClick={handleSalvarCnaes}
+              disabled={salvandoCnaes}
+            >
+              {salvandoCnaes ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              Salvar CNAEs
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Dados fiscais da NFS-e (padrão nacional) */}
       {config.habilita_nfse && isAtivo && (

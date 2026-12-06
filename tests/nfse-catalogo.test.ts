@@ -50,17 +50,17 @@ describe('complementoValido', () => {
 
 describe('ofícios (sem CNAE/NBS)', () => {
   const v = (id: string) => SERVICOS_EMISSAO.find((s) => idServico(s) === id)!
-  it('têm complemento confirmado em Juiz de Fora e avisam sobre CNAE e NBS', () => {
-    const r = resolverServico(v('7.02-049'), jf)
+  it('têm complemento confirmado em Juiz de Fora; só avisam do CNAE se a empresa não tem cadastrado', () => {
+    const r = resolverServico(v('7.02-049'), jf, true)
     expect(r.complemento).toBe('049')
-    expect(r.aviso).toContain('CNAE')
+    expect(r.aviso).toBeNull()
+    expect(resolverServico(v('7.02-049'), jf, false).aviso).toContain('Configurações > Fiscal')
     expect(resolverServico(v('14.13-002'), jf).complemento).toBe('002')
     expect(resolverServico(v('11.02-002'), jf).complemento).toBe('002')
   })
-  it('fora de Juiz de Fora não envia o complemento e mantém os dois avisos', () => {
+  it('fora de Juiz de Fora não envia o complemento e avisa da prefeitura', () => {
     const r = resolverServico(v('7.02-049'), '3550308')
     expect(r.complemento).toBe('')
-    expect(r.aviso).toContain('CNAE')
     expect(r.aviso).toContain('prefeitura')
   })
   it('nenhum ofício traz CNAE ou NBS inventados', () => {
