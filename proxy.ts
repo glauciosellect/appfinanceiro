@@ -42,6 +42,7 @@ export async function proxy(request: NextRequest) {
     '/auth/erro-confirmacao',
     '/api/stripe/webhook',
     '/api/asaas/webhook',
+    '/api/nfse/webhook', // Fiscal Contora: sem sessão, protegido por assinatura HMAC
     '/api/fiscal/diagnostico',
   ]
 
