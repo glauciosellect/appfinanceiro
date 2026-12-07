@@ -11,6 +11,7 @@ import {
   buscarPagamentosDaAssinatura,
   buscarQrCodePix,
   cancelarAssinatura,
+  listarAssinaturasDoCliente,
 } from '@/lib/asaas'
 
 // A tabela `assinaturas` só aceita escrita pela service role (RLS só libera SELECT
@@ -87,23 +88,9 @@ export async function POST(req: NextRequest) {
 
     let customerId = existente?.asaas_customer_id as string | undefined
 
-    if (existente?.status === 'active' && existente.plano === plano) {
+    const ativa = existente?.status === 'active'
+    if (ativa && existente.plano === plano) {
       return NextResponse.json({ error: 'Você já tem esta assinatura ativa.' }, { status: 400 })
-    }
-
-    // Cancela a assinatura anterior no Asaas antes de criar a nova, para não cobrar
-    // duas: troca de plano (ex: PRO → PREMIUM) ou nova tentativa de pagamento
-    // (ex: gerou o PIX, saiu da tela e gerou de novo sem pagar o primeiro).
-    if (
-      existente?.asaas_subscription_id &&
-      existente.status !== 'canceled' &&
-      (existente.plano !== plano || existente.status !== 'active')
-    ) {
-      try {
-        await cancelarAssinatura(existente.asaas_subscription_id)
-      } catch (err) {
-        console.error('Falha ao cancelar assinatura anterior no Asaas:', err)
-      }
     }
 
     const nomeCliente = nome && typeof nome === 'string' && nome.trim() ? nome.trim() : (user.email ?? 'Cliente SyncroMoney')
@@ -136,6 +123,14 @@ export async function POST(req: NextRequest) {
     const description = `Assinatura ${NOMES[plano as 'intro' | 'pro' | 'premium']}`
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
+    // Troca de plano de quem está em dia: a assinatura atual (acesso, plano e cobrança)
+    // fica intacta até a nova ser PAGA — aí o webhook troca o plano e cancela a antiga.
+    // Aqui só cancelamos tentativas anteriores que não foram pagas (evita cobrar em dobro).
+    const manter = ativa ? existente.asaas_subscription_id : null
+    const antigas = (await listarAssinaturasDoCliente(customerId)).filter((s) => s.id !== manter)
+    // Quem está em atraso continua contando a carência até pagar a nova.
+    const statusPendente = existente?.status === 'past_due' ? 'past_due' : 'pending'
+
     if (metodoPagamento === 'CREDIT_CARD') {
       const checkout = await criarCheckoutAssinatura({
         customerId,
@@ -146,15 +141,18 @@ export async function POST(req: NextRequest) {
         cancelUrl: `${appUrl}/assinar?cancelado=true`,
       })
 
-      await salvarAssinatura(admin, {
-        user_id: user.id,
-        plano,
-        asaas_customer_id: customerId,
-        asaas_subscription_id: null,
-        billing_type: 'CREDIT_CARD',
-        status: 'pending',
-        valor: value,
-      })
+      if (!ativa) {
+        await salvarAssinatura(admin, {
+          user_id: user.id,
+          plano,
+          asaas_customer_id: customerId,
+          asaas_subscription_id: null,
+          billing_type: 'CREDIT_CARD',
+          status: statusPendente,
+          valor: value,
+        })
+      }
+      await cancelarTentativas(antigas)
 
       return NextResponse.json({ link: checkout.link })
     }
@@ -167,15 +165,18 @@ export async function POST(req: NextRequest) {
       externalReference: user.id,
     })
 
-    await salvarAssinatura(admin, {
-      user_id: user.id,
-      plano,
-      asaas_customer_id: customerId,
-      asaas_subscription_id: subscription.id,
-      billing_type: 'PIX',
-      status: 'pending',
-      valor: value,
-    })
+    if (!ativa) {
+      await salvarAssinatura(admin, {
+        user_id: user.id,
+        plano,
+        asaas_customer_id: customerId,
+        asaas_subscription_id: subscription.id,
+        billing_type: 'PIX',
+        status: statusPendente,
+        valor: value,
+      })
+    }
+    await cancelarTentativas(antigas)
 
     const pagamentos = await buscarPagamentosDaAssinatura(subscription.id)
     const primeiroPagamento = pagamentos[0]
@@ -198,6 +199,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: err.message }, { status: 400 })
     }
     return NextResponse.json({ error: 'Erro ao criar pagamento' }, { status: 500 })
+  }
+}
+
+async function cancelarTentativas(assinaturas: { id: string }[]) {
+  for (const s of assinaturas) {
+    try {
+      await cancelarAssinatura(s.id)
+    } catch (err) {
+      console.error('Falha ao cancelar assinatura anterior no Asaas:', s.id, err)
+    }
   }
 }
 

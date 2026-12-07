@@ -106,10 +106,11 @@ export default function AssinarPage() {
       if (!data.user) return
       const { data: assinatura } = await supabase
         .from('assinaturas')
-        .select('status')
+        .select('status, plano')
         .eq('user_id', data.user.id)
         .single()
-      if (assinatura?.status === 'active') {
+      // Na troca de plano a conta já está ativa: só avança quando o plano NOVO estiver ativo.
+      if (assinatura?.status === 'active' && assinatura.plano === planoSelecionado) {
         if (pollRef.current) clearInterval(pollRef.current)
         router.push(planoSelecionado === 'intro' ? '/intro?assinatura=sucesso' : '/dashboard?assinatura=sucesso')
       }
@@ -123,10 +124,10 @@ export default function AssinarPage() {
     if (data.user) {
       const { data: assinatura } = await supabase
         .from('assinaturas')
-        .select('status')
+        .select('status, plano')
         .eq('user_id', data.user.id)
         .single()
-      if (assinatura?.status === 'active') {
+      if (assinatura?.status === 'active' && assinatura.plano === planoSelecionado) {
         router.push(planoSelecionado === 'intro' ? '/intro?assinatura=sucesso' : '/dashboard?assinatura=sucesso')
         return
       }

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { buscarAssinatura, buscarPagamentosDaAssinatura } from '@/lib/asaas'
+import {
+  buscarAssinatura,
+  buscarPagamentosDaAssinatura,
+  cancelarAssinatura,
+  listarAssinaturasDoCliente,
+} from '@/lib/asaas'
 
 // Usar service role para operações de webhook (sem RLS) — mesmo padrão do
 // antigo app/api/stripe/webhook/route.ts.
@@ -45,35 +50,32 @@ export async function POST(req: NextRequest) {
 
   const supabase = getSupabaseAdmin()
 
+  const pago = event === 'PAYMENT_CONFIRMED' || event === 'PAYMENT_RECEIVED'
+
   let { data: assinaturaRow } = await supabase
     .from('assinaturas')
-    .select('id, user_id')
+    .select('id, user_id, asaas_subscription_id')
     .eq('asaas_subscription_id', payment.subscription)
     .maybeSingle()
 
-  // Pagamento por cartão: a assinatura só nasce no Asaas depois que o cliente paga no checkout,
-  // então ainda não temos o id dela. Localiza pelo cliente Asaas e guarda o id para os próximos eventos.
-  if (!assinaturaRow && payment.customer) {
+  // Assinatura ainda desconhecida: cartão (só nasce no Asaas depois de pago) ou troca de plano.
+  // Localiza pelo cliente Asaas SOMENTE em pagamento confirmado. Atraso ou cancelamento de uma
+  // assinatura que não é a atual (ex.: a antiga, cancelada na troca de plano) não pode mexer
+  // no acesso de quem está em dia.
+  if (!assinaturaRow && payment.customer && pago) {
     const { data: porCliente } = await supabase
       .from('assinaturas')
-      .select('id, user_id')
+      .select('id, user_id, asaas_subscription_id')
       .eq('asaas_customer_id', payment.customer)
       .maybeSingle()
-    if (porCliente) {
-      await supabase
-        .from('assinaturas')
-        .update({ asaas_subscription_id: payment.subscription })
-        .eq('id', porCliente.id)
-      assinaturaRow = porCliente
-    }
+    assinaturaRow = porCliente
   }
 
   // Último recurso: a assinatura não foi gravada no checkout (foi o que aconteceu até
   // 2026-11: a gravação falhava em silêncio). O checkout manda o id do usuário como
   // externalReference no Asaas, então dá para criar a linha aqui e liberar o acesso
   // em vez de ignorar um pagamento recebido.
-  if (!assinaturaRow && UUID_RE.test(payment.externalReference ?? '') &&
-      (event === 'PAYMENT_CONFIRMED' || event === 'PAYMENT_RECEIVED')) {
+  if (!assinaturaRow && pago && UUID_RE.test(payment.externalReference ?? '')) {
     const { data: criada, error } = await supabase
       .from('assinaturas')
       .upsert({
@@ -85,14 +87,14 @@ export async function POST(req: NextRequest) {
         status: 'pending',
         valor: payment.value ?? 0,
       }, { onConflict: 'user_id' })
-      .select('id, user_id')
+      .select('id, user_id, asaas_subscription_id')
       .single()
     if (error) console.error('Webhook Asaas: falha ao criar assinatura pelo externalReference:', error)
     else assinaturaRow = criada
   }
 
   if (!assinaturaRow) {
-    console.error('Webhook Asaas: assinatura não encontrada', { event, subscription: payment.subscription, customer: payment.customer })
+    console.warn('Webhook Asaas: evento sem assinatura correspondente', { event, subscription: payment.subscription })
     // Assinatura não encontrada localmente — nada a fazer, mas 200 evita
     // retentativas infinitas da Asaas.
     return NextResponse.json({ received: true })
@@ -120,6 +122,32 @@ export async function POST(req: NextRequest) {
           proximoVencimento = (await buscarAssinatura(payment.subscription)).nextDueDate ?? null
         } catch (err) {
           console.error('Erro ao buscar nextDueDate da assinatura Asaas:', err)
+        }
+      }
+
+      // Pagou uma assinatura diferente da registrada (cartão novo ou troca de plano):
+      // passa a valer ela, com o plano do valor pago, e as outras são canceladas.
+      if (assinaturaRow.asaas_subscription_id !== payment.subscription) {
+        const { error } = await supabase
+          .from('assinaturas')
+          .update({
+            asaas_subscription_id: payment.subscription,
+            plano: planoPorValor(payment.value),
+            valor: payment.value ?? 0,
+            billing_type: payment.billingType === 'CREDIT_CARD' ? 'CREDIT_CARD' : 'PIX',
+          })
+          .eq('id', assinaturaRow.id)
+        if (error) {
+          console.error('Webhook Asaas: falha ao trocar a assinatura:', error)
+          return NextResponse.json({ error: 'Erro ao processar' }, { status: 500 })
+        }
+        if (payment.customer) {
+          try {
+            const outras = (await listarAssinaturasDoCliente(payment.customer)).filter((s) => s.id !== payment.subscription)
+            for (const s of outras) await cancelarAssinatura(s.id)
+          } catch (err) {
+            console.error('Webhook Asaas: falha ao cancelar assinaturas antigas:', err)
+          }
         }
       }
 

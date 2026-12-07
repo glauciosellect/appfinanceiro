@@ -51,6 +51,11 @@ function amanha(): string {
   return d.toISOString().slice(0, 10) // YYYY-MM-DD
 }
 
+// Hoje no horário de Brasília (o servidor roda em UTC).
+function hoje(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+}
+
 export interface AsaasCustomer {
   id: string
 }
@@ -151,7 +156,8 @@ export async function criarCheckoutAssinatura(params: {
       chargeTypes: ['RECURRENT'],
       subscription: {
         cycle: 'MONTHLY',
-        nextDueDate: amanha(),
+        // Cartão é cobrado no ato: o acesso libera assim que for aprovado.
+        nextDueDate: hoje(),
       },
       items: [
         {
@@ -230,6 +236,13 @@ export async function buscarAssinatura(subscriptionId: string): Promise<AsaasSub
 // Cancela uma assinatura recorrente no Asaas. Usado ao trocar de plano
 // (ex: PRO → PREMIUM) para não deixar duas assinaturas cobrando o
 // cliente ao mesmo tempo. Cobranças já pagas não são estornadas.
+export async function listarAssinaturasDoCliente(customerId: string): Promise<{ id: string; deleted?: boolean }[]> {
+  const r = await asaasFetch<{ data?: { id: string; deleted?: boolean }[] }>(
+    `/subscriptions?customer=${encodeURIComponent(customerId)}&limit=100`
+  )
+  return (r.data ?? []).filter((s) => !s.deleted)
+}
+
 export async function cancelarAssinatura(subscriptionId: string): Promise<void> {
   await asaasFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}`, { method: 'DELETE' })
 }
