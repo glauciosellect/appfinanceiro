@@ -18,6 +18,8 @@ function getSupabaseAdmin() {
 
 interface AsaasWebhookPayload {
   event: string
+  // Presente nos eventos SUBSCRIPTION_*
+  subscription?: { id?: string }
   payment?: {
     id: string
     customer?: string
@@ -40,6 +42,23 @@ export async function POST(req: NextRequest) {
 
   const body = (await req.json()) as AsaasWebhookPayload
   const { event, payment } = body
+
+  // Assinatura removida/inativada (ex.: cancelada no painel do Asaas). No cartão pode não
+  // existir cobrança futura para apagar, então este é o único aviso que chega. Só vale para
+  // a assinatura ATUAL: as antigas, canceladas na troca de plano, não mexem no acesso.
+  if (event === 'SUBSCRIPTION_DELETED' || event === 'SUBSCRIPTION_INACTIVATED') {
+    if (body.subscription?.id) {
+      const { error } = await getSupabaseAdmin()
+        .from('assinaturas')
+        .update({ status: 'canceled' })
+        .eq('asaas_subscription_id', body.subscription.id)
+      if (error) {
+        console.error('Webhook Asaas: falha ao cancelar assinatura:', error)
+        return NextResponse.json({ error: 'Erro ao processar' }, { status: 500 })
+      }
+    }
+    return NextResponse.json({ received: true })
+  }
 
   if (!payment?.subscription) {
     // Eventos sem pagamento/assinatura associados (ou fora do fluxo de

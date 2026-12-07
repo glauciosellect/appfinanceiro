@@ -52,7 +52,13 @@ export async function getAssinatura(userId: string): Promise<Assinatura | null> 
 // por aqui. Pagamento em atraso continua liberado durante a carência.
 export function assinaturaAtiva(assinatura: Assinatura | null): boolean {
   if (!assinatura) return false
-  return assinatura.status === 'active' || emCarencia(assinatura)
+  return assinatura.status === 'active' || emCarencia(assinatura) || canceladaComPeriodoPago(assinatura)
+}
+
+// Cancelou: continua com acesso até o fim do período já pago (proximo_vencimento).
+export function canceladaComPeriodoPago(assinatura: Assinatura | null): boolean {
+  if (assinatura?.status !== 'canceled' || !assinatura.proximo_vencimento) return false
+  return hojeLocal() < assinatura.proximo_vencimento.slice(0, 10)
 }
 
 // Dias de tolerância depois do vencimento de uma cobrança não paga. Durante esse

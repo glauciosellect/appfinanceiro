@@ -1,5 +1,5 @@
 import type { Assinatura } from '@/lib/supabase/assinatura'
-import { ehEmailVitalicio } from '@/lib/supabase/assinatura'
+import { canceladaComPeriodoPago, ehEmailVitalicio } from '@/lib/supabase/assinatura'
 
 export type Sistema = 'intro' | 'padrao'
 
@@ -18,7 +18,7 @@ interface Entrada {
 //  - sem assinatura (trial) → plano escolhido no cadastro; padrão se não escolheu
 export function resolverSistema({ assinatura, email, planoEscolhido }: Entrada): Sistema {
   if (ehEmailVitalicio(email)) return 'padrao'
-  if (assinatura && assinatura.status !== 'canceled') {
+  if (assinatura && (assinatura.status !== 'canceled' || canceladaComPeriodoPago(assinatura))) {
     return assinatura.plano === 'intro' ? 'intro' : 'padrao'
   }
   return planoEscolhido === 'intro' ? 'intro' : 'padrao'
