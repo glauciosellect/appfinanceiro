@@ -1,6 +1,6 @@
 'use client'
 
-// Dashboard Padrão NuClick — componentes compartilhados entre os produtos.
+// Dashboard Padrão NuSystem — componentes compartilhados entre os produtos.
 // Segue docs/NUCLICK_DASHBOARD_MASTER.md. Cores vêm de tokens semânticos
 // (--nc-*, em app/globals.css); no SyncroMoney --nc-primary/--nc-secondary são verdes.
 // Estrutura: título + período · AGORA · RESUMO DO PERÍODO · ANÁLISE.

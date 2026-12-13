@@ -15,7 +15,7 @@ import { DreIntro } from '@/components/dashboard/dre-intro'
 import { usePeriodoUrl } from '@/lib/dashboard/use-periodo'
 import { baixarCsvTabela, calcularPeriodo, diasDoIntervalo, fmtDataCurta, rotuloIntervalo, somarPorDia } from '@/lib/dashboard/periodo'
 
-// Dashboard Padrão NuClick aplicado ao SyncroMoney Intro.
+// Dashboard Padrão NuSystem aplicado ao SyncroMoney Intro.
 // Usa só funções que já existem no banco (intro_dashboard e intro_relatorio).
 
 
