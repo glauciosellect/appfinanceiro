@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
+import { trackMeta } from '@/lib/meta-pixel'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/logo'
@@ -76,6 +77,7 @@ export default function RegisterPage() {
       setJaCadastrado(true)
       setLoading(false)
     } else {
+      trackMeta('CompleteRegistration', { content_name: planoEscolhido ?? 'trial' })
       setSuccess(true)
       setLoading(false)
     }

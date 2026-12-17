@@ -4,6 +4,7 @@ import './globals.css'
 import { ToastProvider } from '@/components/ui/toast'
 import { ThemeProvider } from '@/components/theme/theme-provider'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
+import { MetaPixel } from '@/components/marketing/meta-pixel'
 
 const geist = Geist({
   variable: '--font-geist-sans',
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
           <InstallPrompt />
+          <MetaPixel />
         </ThemeProvider>
       </body>
     </html>
