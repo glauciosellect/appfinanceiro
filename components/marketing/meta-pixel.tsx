@@ -11,6 +11,7 @@ import {
   carregarPixel,
   trackMeta,
 } from '@/lib/meta-pixel'
+import { GTM_ID, carregarGtm } from '@/lib/gtm'
 
 /** Aviso de cookies + pixel da Meta. Só aparece nas páginas públicas e só se houver ID configurado. */
 export function MetaPixel() {
@@ -27,7 +28,9 @@ export function MetaPixel() {
   )
 
   useEffect(() => {
-    if (!META_PIXEL_ID || consent !== 'aceito' || !publica) return
+    if (consent !== 'aceito' || !publica) return
+    if (GTM_ID) carregarGtm()
+    if (!META_PIXEL_ID) return
     carregarPixel()
     trackMeta('PageView')
     if (pathname === '/') trackMeta('ViewContent', { content_name: 'SyncroMoney' })
@@ -38,7 +41,7 @@ export function MetaPixel() {
     window.dispatchEvent(new Event(CONSENT_EVENT))
   }
 
-  if (!META_PIXEL_ID || !publica || consent !== null) return null
+  if ((!META_PIXEL_ID && !GTM_ID) || !publica || consent !== null) return null
 
   return (
     <div
@@ -47,7 +50,7 @@ export function MetaPixel() {
       className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xl"
     >
       <p className="text-sm text-[#374151]">
-        Usamos cookies para medir a eficácia dos nossos anúncios (Meta). Você pode recusar sem perder nenhuma função.{' '}
+        Usamos cookies para medir a eficácia dos nossos anúncios (Google e Meta). Você pode recusar sem perder nenhuma função.{' '}
         <Link href="/cookies" className="underline">Saiba mais</Link>.
       </p>
       <div className="mt-3 flex justify-end gap-2">
