@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
 import { trackMeta } from '@/lib/meta-pixel'
+import { trackGtm } from '@/lib/gtm'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/logo'
@@ -78,6 +79,7 @@ export default function RegisterPage() {
       setLoading(false)
     } else {
       trackMeta('CompleteRegistration', { content_name: planoEscolhido ?? 'trial' })
+      trackGtm('cadastro_concluido', { plano: planoEscolhido ?? 'trial' })
       setSuccess(true)
       setLoading(false)
     }

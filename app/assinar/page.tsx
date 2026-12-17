@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
+import { trackGtm } from '@/lib/gtm'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Logo } from '@/components/logo'
@@ -201,6 +202,7 @@ export default function AssinarPage() {
       }
 
       if (json.link) {
+        trackGtm('iniciar_checkout', { plano: String(planoSelecionado) })
         window.location.href = json.link
         return
       }
