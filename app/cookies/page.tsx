@@ -29,8 +29,9 @@ export default function CookiesPage() {
       <Section title="2. Cookies que utilizamos">
         <p className="mb-3">
           O SyncroMoney utiliza apenas cookies <strong>estritamente necessários</strong> e{' '}
-          <strong>funcionais</strong>. Não utilizamos cookies de rastreamento publicitário de
-          terceiros (como Google Ads ou Meta Pixel).
+          <strong>funcionais</strong>. Cookies de marketing (Meta Pixel, que mede a eficácia de
+          anúncios) só são ativados nas páginas públicas se você clicar em "Aceitar" no aviso de cookies;
+          você pode recusar sem perder funções. Não os usamos dentro do sistema logado.
         </p>
 
         <div className="space-y-4">
