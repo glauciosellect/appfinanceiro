@@ -1,9 +1,9 @@
-// Google Tag Manager (contêiner GTM-M9FL5XSJ, conta contato@nusystem.com.br).
+// Google Tag Manager (contêiner GTM-P3W2NRFK, conta contato@nusystem.com.br).
 // O ID do contêiner é público. Só carrega nas páginas públicas e depois que o
 // visitante aceitou os cookies de marketing (mesma escolha do pixel da Meta).
 // Eventos enviados ao dataLayer NUNCA levam dados pessoais (sem e-mail, nome, CPF).
 
-export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-M9FL5XSJ'
+export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-P3W2NRFK'
 
 export type GtmEvent = 'cadastro_concluido' | 'iniciar_checkout'
 
