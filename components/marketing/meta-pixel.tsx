@@ -12,6 +12,7 @@ import {
   trackMeta,
 } from '@/lib/meta-pixel'
 import { GTM_ID, carregarGtm } from '@/lib/gtm'
+import { guardarGclidDaUrl } from '@/lib/gclid'
 
 /** Aviso de cookies + pixel da Meta. Só aparece nas páginas públicas e só se houver ID configurado. */
 export function MetaPixel() {
@@ -29,6 +30,7 @@ export function MetaPixel() {
 
   useEffect(() => {
     if (consent !== 'aceito' || !publica) return
+    guardarGclidDaUrl()
     if (GTM_ID) carregarGtm()
     if (!META_PIXEL_ID) return
     carregarPixel()

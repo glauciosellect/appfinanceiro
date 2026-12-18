@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { useEffect, useState } from 'react'
 import { trackMeta } from '@/lib/meta-pixel'
 import { trackGtm } from '@/lib/gtm'
+import { lerGclid } from '@/lib/gclid'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/logo'
@@ -63,10 +64,16 @@ export default function RegisterPage() {
     const supabase = createClient()
     // Preferência de plano (só decide qual sistema abre durante o trial; o
     // acesso pago vem sempre da tabela `assinaturas`).
+    // gclid (clique do anúncio do Google): só existe se o visitante aceitou os cookies de marketing.
+    const gclid = lerGclid()
+    const metadados = {
+      ...(planoEscolhido ? { plano_escolhido: planoEscolhido } : {}),
+      ...(gclid ? { gclid } : {}),
+    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: planoEscolhido ? { data: { plano_escolhido: planoEscolhido } } : undefined,
+      options: Object.keys(metadados).length ? { data: metadados } : undefined,
     })
 
     if (error) {
