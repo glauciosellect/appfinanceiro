@@ -6,6 +6,7 @@ import {
   cancelarAssinatura,
   listarAssinaturasDoCliente,
 } from '@/lib/asaas'
+import { registrarConversaoCompra } from '@/lib/google-ads-conversao'
 
 // Usar service role para operações de webhook (sem RLS) — mesmo padrão do
 // antigo app/api/stripe/webhook/route.ts.
@@ -188,6 +189,14 @@ export async function POST(req: NextRequest) {
               ultimo_pagamento_em: new Date().toISOString(),
             })
         .eq('id', assinaturaRow.id)
+
+      // Primeira compra do usuário: avisa o Google Ads qual anúncio vendeu (nunca falha o webhook).
+      await registrarConversaoCompra(supabase, {
+        userId: assinaturaRow.user_id,
+        paymentId: payment.id,
+        valor: payment.value ?? 0,
+        plano: planoPorValor(payment.value),
+      })
       break
     }
 
