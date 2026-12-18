@@ -18,20 +18,29 @@ interface Entrada {
   plano: string
 }
 
-function config() {
+interface ConfigAds {
+  developerToken: string
+  clientId: string
+  clientSecret: string
+  refreshToken: string
+  customerId: string
+  conversionActionId: string
+  loginCustomerId?: string
+  version: string
+}
+
+function config(): ConfigAds | null {
   const e = process.env
-  const c = {
-    developerToken: e.GOOGLE_ADS_DEVELOPER_TOKEN,
-    clientId: e.GOOGLE_ADS_CLIENT_ID,
-    clientSecret: e.GOOGLE_ADS_CLIENT_SECRET,
-    refreshToken: e.GOOGLE_ADS_REFRESH_TOKEN,
-    customerId: e.GOOGLE_ADS_CUSTOMER_ID?.replace(/\D/g, ''),
-    conversionActionId: e.GOOGLE_ADS_CONVERSION_ACTION_ID?.replace(/\D/g, ''),
-    loginCustomerId: e.GOOGLE_ADS_LOGIN_CUSTOMER_ID?.replace(/\D/g, ''),
+  const customerId = e.GOOGLE_ADS_CUSTOMER_ID?.replace(/\D/g, '')
+  const conversionActionId = e.GOOGLE_ADS_CONVERSION_ACTION_ID?.replace(/\D/g, '')
+  const { GOOGLE_ADS_DEVELOPER_TOKEN: developerToken, GOOGLE_ADS_CLIENT_ID: clientId,
+    GOOGLE_ADS_CLIENT_SECRET: clientSecret, GOOGLE_ADS_REFRESH_TOKEN: refreshToken } = e
+  if (!developerToken || !clientId || !clientSecret || !refreshToken || !customerId || !conversionActionId) return null
+  return {
+    developerToken, clientId, clientSecret, refreshToken, customerId, conversionActionId,
+    loginCustomerId: e.GOOGLE_ADS_LOGIN_CUSTOMER_ID?.replace(/\D/g, '') || undefined,
     version: e.GOOGLE_ADS_API_VERSION || 'v21',
   }
-  const completa = c.developerToken && c.clientId && c.clientSecret && c.refreshToken && c.customerId && c.conversionActionId
-  return completa ? (c as Required<Omit<typeof c, 'loginCustomerId'>> & { loginCustomerId?: string }) : null
 }
 
 function dataGoogle(d: Date) {
@@ -39,7 +48,7 @@ function dataGoogle(d: Date) {
   return d.toISOString().slice(0, 19).replace('T', ' ') + '+00:00'
 }
 
-async function enviar(cfg: NonNullable<ReturnType<typeof config>>, gclid: string, e: Entrada) {
+async function enviar(cfg: ConfigAds, gclid: string, e: Entrada) {
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
