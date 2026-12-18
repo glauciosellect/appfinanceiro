@@ -22,7 +22,7 @@ import {
   rotuloIntervalo, somarDias, somarPorDia, type Intervalo,
 } from '@/lib/dashboard/periodo'
 
-// Dashboard Padrão NuClick aplicado ao SyncroMoney (versões PRO e PREMIUM).
+// Dashboard Padrão NuSystem aplicado ao SyncroMoney (versões PRO e PREMIUM).
 // Todos os números vêm das tabelas do app; nada é estimado.
 
 

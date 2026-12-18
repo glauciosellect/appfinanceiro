@@ -1,4 +1,4 @@
-// Período do Dashboard Padrão NuClick (7/30/60/90 dias ou personalizado),
+// Período do Dashboard Padrão NuSystem (7/30/60/90 dias ou personalizado),
 // sempre com o período anterior de mesmo tamanho para comparação.
 
 export type PeriodoPreset = 7 | 30 | 60 | 90

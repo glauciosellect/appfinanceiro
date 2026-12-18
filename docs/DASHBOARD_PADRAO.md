@@ -1,4 +1,4 @@
-# Dashboard Padrão NuClick — aplicação no SyncroMoney
+# Dashboard Padrão NuSystem — aplicação no SyncroMoney
 
 Base: [`NUCLICK_DASHBOARD_MASTER.md`](./NUCLICK_DASHBOARD_MASTER.md) (cópia para os próximos produtos) + o dashboard modelo (print do SyncroFlow).
 

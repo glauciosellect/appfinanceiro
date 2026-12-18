@@ -1,13 +1,13 @@
-# NuClick Sistemas — Master Design System para Dashboards
+# NuSystem Tecnologia — Master Design System para Dashboards
 **Versão:** 1.0  
 **Perfil visual:** Hybrid (claro + escuro) · Premium Glassmorphism · Advanced Data Visualization  
-**Objetivo:** estabelecer um padrão reutilizável para criação de dashboards modernos, profissionais, responsivos e visualmente marcantes em todos os produtos da NuClick Sistemas.
+**Objetivo:** estabelecer um padrão reutilizável para criação de dashboards modernos, profissionais, responsivos e visualmente marcantes em todos os produtos da NuSystem Tecnologia.
 
 ---
 
 ## 1. Diretriz principal
 
-Todo dashboard desenvolvido para a NuClick deve transmitir:
+Todo dashboard desenvolvido para a NuSystem deve transmitir:
 
 - **Inteligência:** dados importantes aparecem com hierarquia e contexto.
 - **Confiança:** interface consistente, legível e previsível.
@@ -397,7 +397,7 @@ Ao gerar ou modificar um dashboard seguindo este documento:
 
 ---
 
-## 18. Princípio final NuClick
+## 18. Princípio final NuSystem
 
 **Tecnologia que simplifica. Inteligência que transforma.**
 

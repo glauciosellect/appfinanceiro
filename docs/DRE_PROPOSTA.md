@@ -1,4 +1,4 @@
-# Proposta: DRE verdadeiro (competência) para os produtos NuClick
+# Proposta: DRE verdadeiro (competência) para os produtos NuSystem
 
 Status: **etapa 1 aplicada em 02/12/2026 (competência + plano de contas, migração 20261202). Etapas 2 a 4 seguem como proposta.** O que existe hoje é o "DRE gerencial por regime de caixa" no dashboard do SyncroMoney (Intro, PRO e PREMIUM), sem mudança de banco.
 
