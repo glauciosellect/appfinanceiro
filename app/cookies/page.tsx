@@ -33,6 +33,12 @@ export default function CookiesPage() {
           anúncios) só são ativados nas páginas públicas se você clicar em "Aceitar" no aviso de cookies;
           você pode recusar sem perder funções. Não os usamos dentro do sistema logado.
         </p>
+        <p className="mb-3">
+          Se você chegar por um anúncio do Google e aceitar os cookies de marketing, guardamos o código do clique
+          (gclid) no seu navegador por até 90 dias e o vinculamos ao seu cadastro. Se você assinar, esse código é
+          enviado ao Google Ads, junto com o valor da compra, só para informar qual anúncio gerou a venda. Não
+          enviamos seu nome, e-mail, telefone nem CPF.
+        </p>
 
         <div className="space-y-4">
           <CookieCard
