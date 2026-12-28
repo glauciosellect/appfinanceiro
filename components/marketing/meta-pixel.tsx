@@ -10,7 +10,10 @@ import {
   PIXEL_PATHS,
   carregarPixel,
   trackMeta,
+  trackCompra,
+  pixelAtivo,
 } from '@/lib/meta-pixel'
+import { createClient } from '@/lib/supabase/client'
 import { GTM_ID, carregarGtm } from '@/lib/gtm'
 import { guardarGclidDaUrl } from '@/lib/gclid'
 
@@ -37,6 +40,36 @@ export function MetaPixel() {
     trackMeta('PageView')
     if (pathname === '/') trackMeta('ViewContent', { content_name: 'SyncroMoney' })
   }, [consent, publica, pathname])
+
+  // Compra: a volta do pagamento (?assinatura=sucesso) não prova que pagou — no cartão o
+  // cliente pode chegar antes do aviso do Asaas. Só conta quando o banco mostra a assinatura
+  // ativa; o valor é o realmente cobrado. Só com os cookies de marketing aceitos.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('assinatura') !== 'sucesso') return
+    if (!pixelAtivo()) return
+    let tentativas = 0
+    let parar = false
+    async function conferir() {
+      const supabase = createClient()
+      const { data: sessao } = await supabase.auth.getUser()
+      if (!sessao.user || parar) return
+      const { data } = await supabase
+        .from('assinaturas')
+        .select('status, valor, asaas_subscription_id')
+        .eq('user_id', sessao.user.id)
+        .maybeSingle()
+      if (parar) return
+      if (data?.status === 'active' && data.asaas_subscription_id) {
+        trackCompra(data.asaas_subscription_id, Number(data.valor))
+      } else if (++tentativas < 24) {
+        setTimeout(conferir, 5000)
+      }
+    }
+    conferir()
+    return () => {
+      parar = true
+    }
+  }, [pathname])
 
   function escolher(valor: 'aceito' | 'recusado') {
     window.localStorage.setItem(CONSENT_KEY, valor)

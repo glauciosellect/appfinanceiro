@@ -7,13 +7,25 @@ export const CONSENT_KEY = 'syncromoney-cookies-marketing'
 // Só páginas públicas (nunca dentro do sistema logado).
 export const PIXEL_PATHS = ['/', '/register', '/login', '/assinar', '/instalar']
 
-export type MetaEvent = 'PageView' | 'ViewContent' | 'CompleteRegistration' | 'Lead'
+export type MetaEvent = 'PageView' | 'ViewContent' | 'CompleteRegistration' | 'Lead' | 'Purchase'
 
 type Fbq = (...args: unknown[]) => void
 
 export function pixelAtivo(): boolean {
   if (typeof window === 'undefined' || !META_PIXEL_ID) return false
   return window.localStorage.getItem(CONSENT_KEY) === 'aceito'
+}
+
+/** Registra a compra uma única vez por assinatura (o eventID também permite a Meta ignorar repetições). */
+export function trackCompra(assinaturaId: string, valor: number) {
+  if (!pixelAtivo()) return
+  const chave = `syncromoney-compra-${assinaturaId}`
+  if (window.localStorage.getItem(chave)) return
+  carregarPixel()
+  const fbq = (window as unknown as { fbq?: Fbq }).fbq
+  if (typeof fbq !== 'function') return
+  fbq('track', 'Purchase', { value: valor, currency: 'BRL' }, { eventID: chave })
+  window.localStorage.setItem(chave, '1')
 }
 
 /** Dispara um evento padrão da Meta. Não faz nada sem ID ou sem consentimento. */
